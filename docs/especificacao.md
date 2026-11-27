@@ -1,0 +1,248 @@
+# GestãoFazenda — Especificação Funcional (v1)
+
+> Documento vivo. Toda mudança de escopo é feita aqui, via PR, junto com o código.
+> Decisões de arquitetura ficam em [`docs/decisoes/`](decisoes/).
+
+## 1. Visão geral
+
+Sistema de gestão para fazendas de pecuária (bovinos), com foco em:
+rebanho, reprodução, produção de leite, atividades pendentes, estoque e
+despesas.
+
+- **Plataformas:** web (PC) e celular (Android/iOS) com o **mesmo código**,
+  como PWA instalável (ícone na tela inicial, abre como app).
+- **Custo-alvo:** R$ 0/mês (Supabase Free, Cloudflare Pages, GitHub Actions,
+  Backblaze B2).
+- **Idioma/formato:** português do Brasil, datas `dd/mm/aaaa`, moeda R$,
+  fuso `America/Sao_Paulo`.
+- **Conectividade:** a v1 exige internet. Modo offline (fila local) é uma
+  fase posterior.
+
+## 2. Usuários e perfis
+
+- Login por **e-mail + senha** (Supabase Auth, sem confirmação de e-mail).
+  Contas criadas pelo Master.
+- **Um login por pessoa**, com acesso a **uma ou mais fazendas**. O papel é
+  definido **por fazenda**. Com mais de uma fazenda, o usuário escolhe ao
+  entrar (lembra a última).
+
+| Papel | Escopo | Quem |
+|---|---|---|
+| **Master** | Todas as fazendas e o sistema | Somente o dono do sistema |
+| **Admin** | Uma fazenda | Gerente / dono da fazenda |
+| **Operador** | Uma fazenda | Funcionários |
+
+O Master é uma marca no perfil, **não alterável pelo app** (só por migração
+ou painel do Supabase).
+
+### 2.1 Matriz de permissões
+
+| Ação | Master | Admin | Operador |
+|---|:-:|:-:|:-:|
+| Criar fazendas | ✅ | ❌ | ❌ |
+| Criar usuários, definir papéis, redefinir senhas | ✅ | ❌ | ❌ |
+| Listas fixas (raças, tipos de estoque, unidades, categorias de despesa) | ✅ | ❌ | ❌ |
+| Cadastro de produtos do estoque | ✅ | ❌ | ❌ |
+| Cadastro de fornecedores, proprietários e sêmen | ✅ | ❌ | ❌ |
+| Animais: cadastrar, editar, situação, reprodução, pesagem, medicação | ✅ | ✅ | 👁️ consulta |
+| Estoque: entrada e ajuste | ✅ | ✅ | ❌ |
+| Estoque: saída | ✅ | ✅ | ✅ |
+| Leite: lançar produção e zerar montante | ✅ | ✅ | ✅ |
+| Atividades: criar, registrar execução, sinalizar conclusão | ✅ | ✅ | ✅ |
+| Atividades: confirmar, recusar, cancelar, excluir, ver concluídas | ✅ | ✅ | ❌ |
+| Configurações da fazenda (dias de ordenha) | ✅ | ✅ | ❌ |
+| Finanças | ✅ | ✅ | ❌ |
+| Log / Histórico | ✅ todas | ✅ da fazenda | ❌ |
+| Preferências pessoais (tema, fonte) | ✅ | ✅ | ✅ |
+
+Todas as regras valem apenas dentro das fazendas às quais o usuário tem
+acesso (exceto Master). São aplicadas **no banco** via RLS.
+
+## 3. Configurações
+
+- **Pessoais** (cada usuário): tema claro / escuro / automático; tamanho da
+  fonte. Salvas no aparelho e sincronizadas no perfil.
+- **Da fazenda** (Admin/Master): dias da semana com ordenha.
+
+## 4. Navegação
+
+Abas: **Dashboard · Rebanho · Atividades · Leite · Estoque · Finanças**
+(Finanças só Admin/Master). No PC: menu lateral; no celular: abas na parte
+inferior.
+
+## 5. Dashboard (tela inicial)
+
+- Animais **ativos** (situação "Na fazenda").
+- Fêmeas ativas por estado reprodutivo: **Prenhas, Vazias, Inseminadas**.
+- Atividades pendentes (e aguardando confirmação, para Admin).
+- Itens de estoque **abaixo do mínimo** ou com **saldo negativo**.
+- Leite: produção estimada do dia × montante atual.
+- Partos previstos nos próximos 30 dias.
+
+Evolui aos poucos.
+
+## 6. Rebanho
+
+### 6.1 Identificação (três camadas)
+
+| Camada | Uso | Regras |
+|---|---|---|
+| ID interno (UUID) | Ligações técnicas | Invisível, imutável |
+| **Código do Animal** | Identificação em telas e relatórios ("CPF do animal") | 7 caracteres (6 + dígito verificador), alfabeto sem I/L/O/U, aleatório, gerado pelo sistema, **único global e imutável** |
+| Número de marcação | O que vai na pele | **Formato em aberto.** Opcional; único por fazenda quando preenchido |
+
+Busca por código, número de marcação ou nome/apelido.
+
+### 6.2 Cadastro do animal
+
+- Código do Animal (automático), número de marcação, nome/apelido (opcional)
+- Proprietário (lista; ver 6.6)
+- Espécie (v1: só Bovino), raça (lista), sexo, data de nascimento
+- Mãe: animal da fazenda ou desconhecida
+- Pai: animal da fazenda, **sêmen** cadastrado, ou desconhecido
+- Foto principal + galeria
+- Média de leite (L/dia), opcional
+- Situação e estado reprodutivo (ver abaixo)
+- Observações em linha do tempo (data, autor, texto)
+
+### 6.3 Situação
+
+`Na fazenda` · `Vendida` · `Abatida` · `Morta` · `Desaparecida`
+
+| Mudança para | Dados pedidos |
+|---|---|
+| Vendida | Data, comprador (texto livre), peso, valor |
+| Morta | Data, causa |
+| Desaparecida | Data (pode voltar para "Na fazenda") |
+| Abatida | Nenhum dado extra |
+
+Cada mudança gera um evento no histórico.
+
+### 6.4 Reprodução (só fêmeas)
+
+```
+Vazia ──(inseminação)──► Inseminada ──(diagnóstico +)──► Prenha ──(parto)──► Vazia
+                              └──────(diagnóstico −)──► Vazia
+```
+
+- **Inseminação:** data, sêmen, inseminador; previsão de parto = data + 283 dias.
+  Desconta 1 dose do saldo do sêmen.
+- **Diagnóstico:** data, resultado.
+- **Parto:** ao cadastrar um bezerro informando a mãe, o parto entra no
+  histórico dela e ela volta a "Vazia". O pai é sugerido pelo sêmen da
+  última inseminação. O bezerro **herda o proprietário da mãe** (editável
+  pelo Master).
+
+### 6.5 Históricos do animal
+
+- **Pesagens:** data, peso (última pesagem calculada).
+- **Medicações:** medicamento (escolhido da lista de itens de estoque do tipo
+  Medicação), dose, data. **Não** gera saída de estoque (saída é manual).
+- **Doenças:** doença, início, tratamento, cura (a detalhar).
+- **Fotos.**
+- **Alterações** (vindas do log de auditoria).
+
+### 6.6 Cadastros auxiliares (somente Master)
+
+- **Proprietários:** iniciais Luciano, Denice, Rafael, Gabriel, Bruna.
+- **Sêmen:** código único, touro (nome/registro), raça, fornecedor, data da
+  compra, doses compradas; saldo de doses calculado.
+- **Raças** (iniciais): Girolando, Holandesa, Gir, Jersey, Nelore, Angus,
+  Mestiça.
+
+### 6.7 Tela do rebanho
+
+- Botão **Cadastrar animal**.
+- Resumo: ativos (todos), prenhas / vazias / inseminadas (só ativos), mortos,
+  desaparecidos, vendidos.
+- Clicar num resumo abre a lista com **busca e filtros**.
+
+## 7. Atividades
+
+- Campos: título, descrição, prioridade (baixa/média/alta/urgente), prazo,
+  **responsável designado**, **quem criou**, animal (opcional), datas de
+  criação e atualização.
+- Qualquer papel pode criar. Fotos já na criação (primeiro registro).
+- Cada execução parcial gera um **registro de histórico** (data, autor,
+  descrição, fotos).
+- Status:
+
+```
+Pendente ⇄ Em andamento ─► Aguardando confirmação ─(Admin confirma)─► Concluída
+                                     └─────────(Admin recusa)─────► Pendente
+Qualquer status aberto ─(Admin)─► Cancelada (com motivo)
+```
+
+- Operador vê **todas** as atividades abertas. **Concluídas e canceladas**
+  ficam numa tela visível só a Admin/Master.
+
+## 8. Leite
+
+- **Média por animal** (L/dia) no cadastro + **dias de ordenha** da fazenda
+  → produção estimada.
+- **Aba Leite:** lançamento do **total retirado no dia** → soma no
+  **montante**.
+- **Zerar montante:** saída com motivo **Venda** ou **Perda** (só
+  quantidade). Mantém o histórico.
+- Operador lança e zera. Correções de lançamentos errados: ajuste pelo Admin.
+
+## 9. Estoque
+
+### 9.1 Item (cadastro só Master)
+
+- Nome, tipo (**fixo**: Alimentação, Medicação, Utilitários, Peças
+  Reservas), unidade (**Kg, Litro, Metro, Unidade**), estoque ideal,
+  estoque mínimo.
+- **Quantidade atual:** calculada pelas movimentações (não editável).
+- **Custo unitário:** último preço pago (atualizado a cada entrada).
+
+### 9.2 Movimentações (imutáveis)
+
+| Tipo | Quem | Dados |
+|---|---|---|
+| Inicial | Master/Admin | Item, quantidade, custo |
+| Entrada | Master/Admin | Item, quantidade, custo unitário, data da compra, fornecedor (lista), nota fiscal (opcional, número e foto) |
+| Saída | Todos | Item, quantidade |
+| Ajuste | Master/Admin | Item, quantidade (+/−), motivo |
+
+Data, hora e responsável são automáticos. Saldo negativo é permitido e gera
+alerta. Erros são corrigidos por ajuste, nunca por edição.
+
+### 9.3 Fornecedores (cadastro só Master)
+
+Nome, CNPJ/CPF (opcional), telefone, cidade, observações. Lista inicial a
+importar quando disponível.
+
+## 10. Finanças (Admin/Master)
+
+- **Somente despesas**, lançamento manual, isolado dos outros módulos.
+- Campos: data, mês de competência, descrição, categoria, valor.
+- Categorias fixas iniciais: Mão de obra, Energia, Combustível, Manutenção,
+  Veterinário, Alimentação, Impostos, Outros.
+
+## 11. Log
+
+1. **Auditoria de dados:** gatilho no banco em todas as tabelas (quem,
+   quando, tabela, registro, operação, valores antes/depois).
+2. **Eventos do app:** login, logout, falha de login, sincronização,
+   cancelamentos/exclusões com motivo.
+
+Imutável (ninguém edita ou apaga). Tela **Histórico** com filtros, para
+Admin (sua fazenda) e Master (todas).
+
+## 12. Regras gerais
+
+- Nada é apagado de verdade (exclusão lógica), inclusive pelo Master.
+- Dinheiro em `numeric(12,2)`, quantidades em `numeric(12,3)`.
+- IDs UUID gerados no cliente (preparação para o offline).
+- Fotos no Supabase Storage (bucket privado), comprimidas no celular
+  (~1600 px, ~300 KB) com miniatura gerada no celular.
+
+## 13. Fora da v1 (planejado)
+
+- Modo offline (fila local em IndexedDB).
+- Lotes e pastos.
+- Carência de medicamentos.
+- Detalhamento de doenças.
+- Formato do número de marcação.
+- Notificações.
