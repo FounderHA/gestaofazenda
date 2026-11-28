@@ -4,11 +4,13 @@
 - **Data:** 2026-11-27
 
 ## Contexto
+
 Estoque, leite, pesagens e eventos dos animais precisam de histórico
 confiável. Edições e exclusões diretas apagam rastros e geram saldos
 inconsistentes.
 
 ## Decisão
+
 - **Tabelas de movimento/evento** (movimentações de estoque, leite, pesagens,
   eventos de situação e reprodução, execuções de atividade) são
   **somente inserção**. Erro se corrige com um novo lançamento (ajuste ou
@@ -24,5 +26,6 @@ inconsistentes.
   `timestamptz`.
 
 ## Consequências
+
 - Saldos sempre explicáveis pelo histórico.
 - Correções exigem a tela de ajuste (Admin/Master).

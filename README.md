@@ -22,7 +22,29 @@ Supabase (PostgreSQL, Auth, Storage, RLS) · Cloudflare Pages · GitHub Actions
 - Docker Desktop (para o Supabase local)
 - VS Code (recomendado)
 
-> Instruções de instalação e execução serão adicionadas na Etapa 2.
+## Comandos
+
+```powershell
+npm install          # instala as dependências (primeira vez)
+npm run dev          # app em modo desenvolvimento: http://localhost:5173
+npm run build        # gera a versão de produção em dist/
+npm run preview      # serve a versão de produção (testa o PWA): http://localhost:4173
+npm run verificar    # formatação + lint + tipos + testes (o mesmo que o CI)
+npm run format       # formata o código
+npm run icones       # regenera os ícones do PWA a partir de public/favicon.svg
+```
+
+## Estrutura
+
+```
+src/
+  app/          rotas, navegação e provedores globais
+  components/   layout e componentes de interface (ui/ = padrão shadcn)
+  lib/          utilitários e regras sem interface
+  pages/        telas
+  test/         configuração dos testes
+docs/           especificação, decisões e roteiro
+```
 
 ## Fluxo de trabalho
 
