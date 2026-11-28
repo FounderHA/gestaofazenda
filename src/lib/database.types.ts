@@ -3,6 +3,112 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      animals: {
+        Row: {
+          birth_date: string | null
+          breed_id: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          father_id: string | null
+          id: string
+          marking_number: string | null
+          milk_avg_l: number | null
+          mother_id: string | null
+          name: string | null
+          owner_id: string | null
+          repro_status: string | null
+          sex: string
+          species: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          birth_date?: string | null
+          breed_id?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          father_id?: string | null
+          id?: string
+          marking_number?: string | null
+          milk_avg_l?: number | null
+          mother_id?: string | null
+          name?: string | null
+          owner_id?: string | null
+          repro_status?: string | null
+          sex: string
+          species?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          breed_id?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          father_id?: string | null
+          id?: string
+          marking_number?: string | null
+          milk_avg_l?: number | null
+          mother_id?: string | null
+          name?: string | null
+          owner_id?: string | null
+          repro_status?: string | null
+          sex?: string
+          species?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animals_breed_id_fkey'
+            columns: ['breed_id']
+            isOneToOne: false
+            referencedRelation: 'breeds'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_father_id_fkey'
+            columns: ['father_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_mother_id_fkey'
+            columns: ['mother_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_owner_id_fkey'
+            columns: ['owner_id']
+            isOneToOne: false
+            referencedRelation: 'owners'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       app_events: {
         Row: {
           details: NonNullable<Json>
@@ -225,6 +331,40 @@ export type Database = {
           id?: string
           milking_weekdays?: number[]
           name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      owners: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          sort_order?: number
           updated_at?: string
           updated_by?: string | null
         }

@@ -31,3 +31,15 @@ formato ainda não foi decidido.
 - Cadastro funciona offline sem conflito.
 - O dígito verificador detecta erros de digitação.
 - A busca considera as três formas (código, marcação, nome).
+
+## Implementação (Etapa 7A)
+
+- Dígito verificador: **Luhn mod 32** sobre o alfabeto Crockford Base32. Pega
+  qualquer erro de um caractere e trocas de vizinhos — exceto o par "0"/"Z",
+  limitação conhecida do Luhn; por isso o gerador **descarta** códigos com
+  "0Z" ou "Z0" lado a lado.
+- A mesma conta existe em `src/lib/codigo-animal.ts` e em
+  `private.animal_code_valid()` (check constraint do banco); testes cruzados
+  conferem que as duas concordam.
+- Na busca, o que a pessoa digita é normalizado (maiúsculas, sem hífen, O→0,
+  I/L→1).

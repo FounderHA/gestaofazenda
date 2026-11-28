@@ -16,12 +16,12 @@ export function FundoFazenda({ children }: { children: ReactNode }) {
         sizes="100vw"
         alt=""
         decoding="async"
-        className="absolute inset-0 -z-10 size-full object-cover object-[45%_center]"
+        className="absolute inset-0 -z-10 size-full object-cover object-[28%_center]"
       />
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
 
       <div className="mb-6 flex items-center gap-3 text-white drop-shadow">
-        <Logo className="size-11 text-white [&_g]:text-black" />
+        <Logo className="size-12" />
         <span className="text-2xl font-bold tracking-tight">GestãoFazenda</span>
       </div>
 

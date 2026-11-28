@@ -69,4 +69,5 @@ visual é monocromático):
 
 1. ~~Cor de acento~~ → monocromático (branco/preto), decidido em 2026-11-27.
 2. Abrir o app no tema claro ou escuro por padrão (hoje: automático)?
-3. Logo definitivo (o logo atual é verde e precisa acompanhar o monocromático).
+3. ~~Logo definitivo~~ → boi com gráfico de crescimento em quadrado preto
+   (public/logo.png), escolhido pelo dono em 2026-11-28. Gera os ícones do PWA.
