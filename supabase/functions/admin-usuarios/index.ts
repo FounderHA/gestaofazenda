@@ -25,17 +25,20 @@ function resposta(corpo: unknown, status = 200) {
 }
 const erro = (mensagem: string, status: number) => resposta({ erro: mensagem }, status)
 
-/** Chave secreta: formato novo (SUPABASE_SECRET_KEYS) ou antigo (service_role). */
-function chaveSecreta(): string {
-  const novas = Deno.env.get('SUPABASE_SECRET_KEYS')
-  if (novas) {
-    const chaves = JSON.parse(novas) as Record<string, string>
+/**
+ * Chave do Supabase: prefere o formato antigo (JWT), que funciona em todas as
+ * APIs; se não houver, usa o formato novo (SUPABASE_*_KEYS, um JSON).
+ */
+function chave(antiga: string, novas: string): string {
+  const jwt = Deno.env.get(antiga)
+  if (jwt) return jwt
+  const json = Deno.env.get(novas)
+  if (json) {
+    const chaves = JSON.parse(json) as Record<string, string>
     const primeira = chaves.default ?? Object.values(chaves)[0]
     if (primeira) return primeira
   }
-  const antiga = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!antiga) throw new Error('Chave secreta do Supabase indisponível.')
-  return antiga
+  throw new Error(`Chave do Supabase indisponível (${antiga}).`)
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -50,16 +53,31 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return erro('Método não permitido.', 405)
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveSecreta(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
+  const url = Deno.env.get('SUPABASE_URL')!
+  const opcoes = { auth: { persistSession: false, autoRefreshToken: false } }
+  const admin = createClient(url, chave('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'), opcoes)
 
   // Quem está chamando? (token da sessão do app)
-  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
-  const { data: quem } = await admin.auth.getUser(token)
-  if (!quem.user) return erro('Faça login novamente.', 401)
+  const autorizacao = req.headers.get('Authorization') ?? ''
+  const token = autorizacao.replace(/^Bearer\s+/i, '')
+  const { data: quem, error: erroLogin } = await admin.auth.getUser(token)
+  if (!quem.user) {
+    console.error('Login não reconhecido:', erroLogin?.message)
+    return erro('Faça login novamente.', 401)
+  }
 
-  const { data: perfil } = await admin.from('profiles').select('is_master').eq('id', quem.user.id).single()
+  // A marca de Master é lida com o login da própria pessoa (o RLS deixa cada
+  // um ler o próprio perfil) — não depende da chave secreta.
+  const comoUsuario = createClient(url, chave('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEYS'), {
+    ...opcoes,
+    global: { headers: { Authorization: autorizacao } },
+  })
+  const { data: perfil, error: erroPerfil } = await comoUsuario
+    .from('profiles')
+    .select('is_master')
+    .eq('id', quem.user.id)
+    .maybeSingle()
+  if (erroPerfil) console.error('Erro ao ler o perfil:', erroPerfil.message)
   if (!perfil?.is_master) return erro('Somente o Master pode fazer isto.', 403)
 
   let corpo: Record<string, unknown>
@@ -86,6 +104,7 @@ Deno.serve(async (req) => {
       user_metadata: { full_name: nome },
     })
     if (error) {
+      console.error('Erro ao criar conta:', error.message)
       if (/already|registered|exists/i.test(error.message)) {
         return erro('Já existe uma conta com este e-mail.', 409)
       }
@@ -105,7 +124,10 @@ Deno.serve(async (req) => {
     if (problemaSenha) return erro(problemaSenha, 400)
 
     const { error } = await admin.auth.admin.updateUserById(usuarioId, { password: corpo.senha as string })
-    if (error) return erro('Conta não encontrada.', 404)
+    if (error) {
+      console.error('Erro ao redefinir senha:', error.message)
+      return erro('Conta não encontrada.', 404)
+    }
     await admin.from('app_events').insert({
       user_id: quem.user.id,
       event_type: 'senha_redefinida',
