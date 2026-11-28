@@ -8,7 +8,11 @@
 --   B  = Admin da Fazenda B        X = usuário sem fazenda
 -- =============================================================================
 begin;
+-- Na nuvem o CLI entra com um usuário próprio (cli_login_postgres); assumimos
+-- o papel postgres, igual ao banco local, para preparar o cenário.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(41);
 
 -- ---------------------------------------------------------------- preparação
@@ -73,7 +77,7 @@ select throws_ok(
   '42501', null,
   'Anônimo não grava eventos'
 );
-reset role;
+set local role postgres;
 
 -- ----------------------------------------------------------------------- Master
 set local role authenticated;
@@ -229,7 +233,7 @@ select is((select count(*) from public.farms), 0::bigint, 'Usuário sem vínculo
 select is((select count(*) from public.farm_members), 0::bigint, 'Usuário sem vínculo não vê vínculos');
 
 -- ------------------------------------------------- verificação como dono (postgres)
-reset role;
+set local role postgres;
 
 select is(
   (select milking_weekdays from public.farms where id = '00000000-0000-0000-0000-0000000000f1'),
