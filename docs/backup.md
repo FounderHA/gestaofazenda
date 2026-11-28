@@ -55,7 +55,9 @@ Prova que um arquivo do B2 abre com a chave privada e restaura inteiro.
    ```powershell
    age -d -i "$HOME\Documents\GestaoFazenda-chave-backup.txt" -o backup.tar.gz "<arquivo baixado>.tar.gz.age"
    tar -xzf backup.tar.gz
-   npm run db:iniciar
+   # O login local precisa ter a mesma versão do oficial (veja /auth/v1/health):
+   Set-Content -NoNewline supabase/.temp/gotrue-version "v2.199.0"
+   npx supabase stop; npm run db:iniciar
    ```
 
 3. No Git Bash:
