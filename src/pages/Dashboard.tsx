@@ -1,6 +1,5 @@
 import { CircleCheck, ClipboardList, Milk, Package, PawPrint } from 'lucide-react'
 import { Link } from 'react-router'
-import { BannerFazenda } from '@/components/layout/BannerFazenda'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Secao } from '@/components/ui/secao'
@@ -20,7 +19,7 @@ const ESTADOS_REPRODUTIVOS = [
 export function Dashboard() {
   return (
     <div>
-      <BannerFazenda subtitulo="Fazenda" titulo="Visão geral" />
+      <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
 
       {/* Números principais */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">

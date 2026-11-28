@@ -1,27 +1,63 @@
-import type { ReactNode } from 'react'
-import { Menu } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { Settings } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
+import banner800 from '@/assets/banner-fazenda-800.webp'
+import banner1600 from '@/assets/banner-fazenda-1600.webp'
 import { NAVEGACAO } from '@/app/navegacao'
 import { Logo } from '@/components/layout/Logo'
 import { cn } from '@/lib/utils'
 
-const itensBarra = NAVEGACAO.filter((i) => i.barraInferior)
-
 /**
- * Layout principal.
- * - PC/tablet (md+): menu lateral fixo, estilo limpo com ícone + texto grandes.
- * - Celular: cabeçalho simples + barra de abas na parte inferior.
+ * Layout principal — igual no celular e no PC:
+ * 1. Cabeçalho com a foto da fazenda, nome e engrenagem (Configurações).
+ * 2. Abas logo abaixo (ficam presas no topo ao rolar).
+ * 3. Conteúdo da tela.
  */
 export function AppLayout() {
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
-      {/* Menu lateral (PC) */}
-      <aside className="bg-background hidden border-r md:sticky md:top-0 md:flex md:h-dvh md:flex-col">
-        <div className="flex h-16 items-center gap-3 px-6">
-          <Logo className="size-8" />
-          <span className="text-lg font-bold tracking-tight">GestãoFazenda</span>
+    <div className="flex min-h-dvh flex-col">
+      <header className="relative isolate overflow-hidden text-white">
+        <img
+          src={banner800}
+          srcSet={`${banner800} 800w, ${banner1600} 1600w`}
+          sizes="100vw"
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 -z-10 size-full object-cover object-[30%_60%]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 via-black/30 to-black/60"
+        />
+
+        <div className="mx-auto flex h-32 w-full max-w-6xl items-start justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-44 md:px-10 md:pt-5">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Início — GestãoFazenda">
+            <Logo className="size-9 text-white drop-shadow md:size-10 [&_g]:text-black" />
+            <span className="min-w-0 leading-tight drop-shadow">
+              {/* O nome e a troca de fazenda entram com o login (Etapa 5). */}
+              <span className="block truncate text-lg font-bold tracking-tight md:text-xl">
+                GestãoFazenda
+              </span>
+            </span>
+          </Link>
+          <NavLink
+            to="/configuracoes"
+            aria-label="Configurações"
+            title="Configurações"
+            className={({ isActive }) =>
+              cn(
+                'grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-white/15',
+                isActive && 'bg-white/20',
+              )
+            }
+          >
+            <Settings className="size-6 drop-shadow" aria-hidden />
+          </NavLink>
         </div>
-        <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-1 px-3 py-4">
+      </header>
+
+      <nav aria-label="Menu principal" className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl overflow-x-auto md:gap-1 md:px-6">
           {NAVEGACAO.map(({ caminho, rotulo, icone: Icone }) => (
             <NavLink
               key={caminho}
@@ -29,74 +65,25 @@ export function AppLayout() {
               end={caminho === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-4 rounded-lg px-4 py-3 text-[0.95rem] font-medium transition-colors',
+                  'relative flex min-h-16 min-w-14 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[0.7rem] font-medium whitespace-nowrap transition-colors',
+                  'md:min-h-14 md:flex-none md:flex-row md:gap-2 md:px-4 md:text-sm',
+                  'after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full',
                   isActive
-                    ? 'bg-accent text-foreground font-semibold'
-                    : 'text-foreground/75 hover:bg-muted hover:text-foreground',
+                    ? 'text-foreground after:bg-foreground font-semibold'
+                    : 'text-muted-foreground hover:text-foreground',
                 )
               }
             >
-              <Icone className="size-5" aria-hidden />
+              <Icone className="size-6 md:size-5" aria-hidden />
               {rotulo}
             </NavLink>
           ))}
-        </nav>
-      </aside>
+        </div>
+      </nav>
 
-      <div className="flex min-h-dvh flex-col">
-        {/* Cabeçalho (celular) */}
-        <header className="bg-background/90 sticky top-0 z-10 flex h-14 items-center gap-2.5 border-b px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
-          <Logo className="size-7" />
-          <span className="font-bold tracking-tight">GestãoFazenda</span>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:px-10 md:pt-10">
-          <Outlet />
-        </main>
-
-        {/* Barra de abas (celular) */}
-        <nav
-          aria-label="Abas"
-          className="bg-background/95 fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-        >
-          {itensBarra.map(({ caminho, rotuloCurto, icone: Icone }) => (
-            <AbaInferior key={caminho} caminho={caminho} rotulo={rotuloCurto}>
-              <Icone className="size-6" aria-hidden />
-            </AbaInferior>
-          ))}
-          <AbaInferior caminho="/mais" rotulo="Mais">
-            <Menu className="size-6" aria-hidden />
-          </AbaInferior>
-        </nav>
-      </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:px-10 md:pt-8">
+        <Outlet />
+      </main>
     </div>
-  )
-}
-
-function AbaInferior({
-  caminho,
-  rotulo,
-  children,
-}: {
-  caminho: string
-  rotulo: string
-  children: ReactNode
-}) {
-  return (
-    <NavLink
-      to={caminho}
-      end={caminho === '/'}
-      className={({ isActive }) =>
-        cn(
-          'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium',
-          isActive
-            ? 'text-foreground before:bg-foreground font-semibold before:absolute before:inset-x-3 before:top-0 before:h-0.5 before:rounded-full'
-            : 'text-muted-foreground',
-        )
-      }
-    >
-      {children}
-      <span className="max-w-full truncate px-0.5">{rotulo}</span>
-    </NavLink>
   )
 }
