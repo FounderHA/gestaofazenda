@@ -1,8 +1,9 @@
-import { Settings } from 'lucide-react'
+import { ChevronDown, Settings } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import banner800 from '@/assets/banner-fazenda-800.webp'
 import banner1600 from '@/assets/banner-fazenda-1600.webp'
 import { NAVEGACAO } from '@/app/navegacao'
+import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Logo } from '@/components/layout/Logo'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,11 @@ import { cn } from '@/lib/utils'
  * 3. Conteúdo da tela.
  */
 export function AppLayout() {
+  const sessao = useSessaoLogada()
+  const papel = papelAtual(sessao)
+  const abas = NAVEGACAO.filter((i) => !i.papeis || (papel !== null && i.papeis.includes(papel)))
+  const variasFazendas = sessao.fazendas.length > 1
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="relative isolate overflow-hidden text-white">
@@ -31,15 +37,28 @@ export function AppLayout() {
         />
 
         <div className="mx-auto flex h-32 w-full max-w-6xl items-start justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-44 md:px-10 md:pt-5">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Início — GestãoFazenda">
-            <Logo className="size-9 text-white drop-shadow md:size-10 [&_g]:text-black" />
-            <span className="min-w-0 leading-tight drop-shadow">
-              {/* O nome e a troca de fazenda entram com o login (Etapa 5). */}
-              <span className="block truncate text-lg font-bold tracking-tight md:text-xl">
-                GestãoFazenda
-              </span>
-            </span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link to="/" aria-label="Início" className="shrink-0">
+              <Logo className="size-9 text-white drop-shadow md:size-10 [&_g]:text-black" />
+            </Link>
+            <div className="min-w-0 leading-tight drop-shadow">
+              <span className="block text-xs font-medium text-white/80">GestãoFazenda</span>
+              {variasFazendas ? (
+                <Link
+                  to="/fazendas"
+                  className="flex min-w-0 items-center gap-1 rounded-md text-lg font-bold tracking-tight hover:underline md:text-xl"
+                  aria-label={`Fazenda ${sessao.fazendaAtiva?.nome ?? ''}. Trocar de fazenda`}
+                >
+                  <span className="truncate">{sessao.fazendaAtiva?.nome}</span>
+                  <ChevronDown className="size-5 shrink-0" aria-hidden />
+                </Link>
+              ) : (
+                <span className="block truncate text-lg font-bold tracking-tight md:text-xl">
+                  {sessao.fazendaAtiva?.nome}
+                </span>
+              )}
+            </div>
+          </div>
           <NavLink
             to="/configuracoes"
             aria-label="Configurações"
@@ -58,7 +77,7 @@ export function AppLayout() {
 
       <nav aria-label="Menu principal" className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl overflow-x-auto md:justify-center md:gap-1 md:px-6">
-          {NAVEGACAO.map(({ caminho, rotulo, icone: Icone }) => (
+          {abas.map(({ caminho, rotulo, icone: Icone }) => (
             <NavLink
               key={caminho}
               to={caminho}

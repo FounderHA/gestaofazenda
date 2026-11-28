@@ -42,7 +42,13 @@ npm run db:resetar   # recria o banco aplicando todas as migrações
 npm run db:testar    # testes de permissão (pgTAP)
 npm run db:lint      # procura erros nas funções SQL
 npm run db:parar     # desliga o Supabase local
+npm run db:tipos     # regenera src/lib/database.types.ts a partir do banco local
 ```
+
+Com o banco local ligado, `npm run dev` já entra no Supabase local
+(`.env.development`). Usuários de teste (senha `teste1234`), criados por
+`supabase/seed.sql`: `master@local.test`, `admin@local.test` (duas fazendas),
+`operador@local.test` e `semfazenda@local.test`.
 
 ## Estrutura
 

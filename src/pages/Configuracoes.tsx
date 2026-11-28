@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { ArrowLeftRight, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Link } from 'react-router'
 import { usePreferencias } from '@/app/PreferenciasProvider'
+import { useSessaoLogada } from '@/app/sessao'
+import { Button } from '@/components/ui/button'
 import type { Fonte, Tema } from '@/lib/preferencias'
 import { cn } from '@/lib/utils'
 
@@ -9,6 +12,8 @@ const TEMAS: { valor: Tema; rotulo: string; icone: typeof Sun }[] = [
   { valor: 'escuro', rotulo: 'Escuro', icone: Moon },
   { valor: 'sistema', rotulo: 'Automático', icone: Monitor },
 ]
+
+const NOME_PAPEL = { master: 'Master', admin: 'Administrador', operator: 'Operador' } as const
 
 const FONTES: { valor: Fonte; rotulo: string; amostra: string }[] = [
   { valor: 'pequena', rotulo: 'Pequena', amostra: 'text-sm' },
@@ -19,10 +24,40 @@ const FONTES: { valor: Fonte; rotulo: string; amostra: string }[] = [
 
 export function Configuracoes() {
   const { preferencias, atualizar } = usePreferencias()
+  const { perfil, fazendas, fazendaAtiva, sair } = useSessaoLogada()
 
   return (
     <section className="max-w-2xl">
       <h1 className="text-2xl font-semibold">Configurações</h1>
+
+      <section aria-labelledby="conta" className="bg-card mt-6 rounded-xl border p-4">
+        <h2 id="conta" className="sr-only">
+          Conta
+        </h2>
+        <p className="font-semibold">{perfil.nome}</p>
+        <p className="text-muted-foreground text-sm">{perfil.email}</p>
+        {fazendaAtiva && (
+          <p className="mt-2 text-sm">
+            {fazendaAtiva.nome} ·{' '}
+            <span className="text-muted-foreground">{NOME_PAPEL[fazendaAtiva.papel]}</span>
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {fazendas.length > 1 && (
+            <Link
+              to="/fazendas"
+              className="bg-background hover:bg-muted focus-visible:ring-ring inline-flex h-11 items-center gap-2 rounded-md border px-4 text-sm font-medium outline-none focus-visible:ring-2 [&_svg]:size-4"
+            >
+              <ArrowLeftRight aria-hidden />
+              Trocar de fazenda
+            </Link>
+          )}
+          <Button variant="outline" onClick={() => void sair()}>
+            <LogOut aria-hidden />
+            Sair
+          </Button>
+        </div>
+      </section>
 
       <fieldset className="mt-8">
         <legend className="font-medium">Tema</legend>
@@ -61,7 +96,7 @@ export function Configuracoes() {
       </fieldset>
 
       <p className="text-muted-foreground mt-8 text-sm">
-        As preferências ficam salvas neste aparelho. Depois do login, passarão a acompanhar sua conta.
+        As preferências ficam salvas na sua conta e valem em qualquer aparelho em que você entrar.
       </p>
     </section>
   )
