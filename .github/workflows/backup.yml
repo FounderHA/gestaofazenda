@@ -1,0 +1,103 @@
+# Backup diário do banco oficial (docs/decisoes/0007-backup.md, docs/backup.md).
+#
+# Todo dia às 03:30 (Brasília):
+#   1. acessa o projeto (evita a pausa do Supabase Free por inatividade);
+#   2. copia contas (auth) e dados do app (public), além da estrutura e papéis;
+#   3. TESTA a cópia: restaura num Supabase temporário e confere tabela a tabela;
+#   4. criptografa com a chave pública (age) — só a chave privada do dono abre;
+#   5. envia ao Backblaze B2 com trava contra exclusão (Object Lock):
+#        daily/   todo dia      → guardado 30 dias
+#        weekly/  aos domingos  → guardado 90 dias
+#        monthly/ no dia 1º     → guardado 365 dias
+# Se qualquer passo falhar, o GitHub manda e-mail avisando.
+#
+# Ambiente "producao" do GitHub:
+#   secrets: SUPABASE_ACCESS_TOKEN, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY
+#   vars:    SUPABASE_PROJECT_REF, SUPABASE_POOLER_URL, B2_BUCKET, AGE_RECIPIENT
+name: Backup diário
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Copiar, testar, criptografar e guardar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: producao
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_URL: ${{ vars.SUPABASE_POOLER_URL }}
+      B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      B2_BUCKET: ${{ vars.B2_BUCKET }}
+      AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Mantém o projeto ativo
+        run: |
+          set -a; . ./.env.production; set +a
+          curl -fsS -o /dev/null -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" "$VITE_SUPABASE_URL/auth/v1/health"
+          echo "Projeto respondeu."
+
+      - name: Liga ao projeto
+        run: |
+          npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          echo "$SUPABASE_POOLER_URL" > supabase/.temp/pooler-url
+
+      - name: Copia o banco
+        run: |
+          mkdir -p backup
+          npx supabase db dump --remote --yes --role-only -f backup/roles.sql
+          npx supabase db dump --remote --yes -f backup/schema.sql
+          npx supabase db dump --remote --yes --data-only --use-copy --schema auth,public -f backup/data.sql
+          git rev-parse HEAD > backup/versao-do-codigo.txt
+          ls -la backup
+          grep -q '^COPY "auth"."users"' backup/data.sql || { echo "Cópia sem as contas de login."; exit 1; }
+
+      - name: Testa a restauração (Supabase temporário)
+        run: |
+          rm -f supabase/.temp/project-ref supabase/.temp/pooler-url supabase/.temp/*-version
+          npm run db:iniciar
+          bash scripts/backup/restaurar.sh backup
+          npm run db:parar
+
+      - name: Criptografa
+        run: |
+          sudo apt-get install -y -qq age > /dev/null
+          NOME="gestaofazenda-$(date -u +%Y-%m-%d-%H%M).tar.gz.age"
+          tar -czf - backup | age -r "$AGE_RECIPIENT" -o "$NOME"
+          echo "NOME=$NOME" >> "$GITHUB_ENV"
+          ls -la "$NOME"
+
+      - name: Envia ao Backblaze B2
+        run: |
+          pip install --quiet --disable-pip-version-check b2
+          envia() {
+            local pasta="$1" dias="$2"
+            local ate=$(( ($(date -u +%s) + dias * 86400) * 1000 ))
+            b2 file upload --no-progress --quiet \
+              --file-retention-mode governance --retain-until "$ate" \
+              "$B2_BUCKET" "$NOME" "$pasta/$NOME"
+            echo "Enviado: $pasta/$NOME (travado por $dias dias)"
+          }
+          envia daily 30
+          [ "$(date -u +%u)" = "7" ] && envia weekly 90
+          [ "$(date -u +%d)" = "01" ] && envia monthly 365
+          true

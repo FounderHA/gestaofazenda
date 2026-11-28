@@ -34,3 +34,8 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backups abertos localmente (dados reais sem criptografia)
+backup/
+*.tar.gz
+*.tar.gz.age
