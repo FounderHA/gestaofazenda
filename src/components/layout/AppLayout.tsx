@@ -39,7 +39,7 @@ export function AppLayout() {
         <div className="mx-auto flex h-32 w-full max-w-6xl items-start justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-44 md:px-10 md:pt-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link to="/" aria-label="Início" className="shrink-0">
-              <Logo className="size-9 text-white drop-shadow md:size-10 [&_g]:text-black" />
+              <Logo className="size-10 drop-shadow md:size-11" />
             </Link>
             <div className="min-w-0 leading-tight drop-shadow">
               <span className="block text-xs font-medium text-white/80">GestãoFazenda</span>
