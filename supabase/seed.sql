@@ -42,3 +42,23 @@ insert into public.farm_members (farm_id, user_id, role) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 'admin'),
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 'admin'),
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'operator');
+
+-- Animais de exemplo na Fazenda Teste (códigos válidos).
+insert into public.animals (id, farm_id, code, marking_number, name, owner_id, breed_id, sex, birth_date, milk_avg_l)
+select v.id::uuid, '20000000-0000-0000-0000-000000000001', v.code, v.marca, v.nome,
+       (select id from public.owners where name = v.dono),
+       (select id from public.breeds where name = v.raca),
+       v.sexo, v.nasc::date, v.leite
+from (values
+  ('30000000-0000-0000-0000-000000000001', 'Y82DYWZ', '101', 'Mimosa',   'Luciano', 'Girolando', 'femea', '2019-03-10', 18.5),
+  ('30000000-0000-0000-0000-000000000002', 'J2Q9Q6Y', '102', 'Estrela',  'Denice',  'Holandesa', 'femea', '2020-07-22', 22.0),
+  ('30000000-0000-0000-0000-000000000003', 'A23APMW', '103', 'Pintada',  'Rafael',  'Gir',       'femea', '2018-11-05', 12.0),
+  ('30000000-0000-0000-0000-000000000004', 'S5JTC8T', null,  'Trovão',   'Gabriel', 'Nelore',    'macho', '2017-01-15', null),
+  ('30000000-0000-0000-0000-000000000005', '3EBC5B3', '105', null,       'Bruna',   'Jersey',    'femea', '2021-09-30', 15.5),
+  ('30000000-0000-0000-0000-000000000006', 'G2EHA49', '106', 'Faceira',  'Luciano', 'Mestiça',   'femea', '2022-02-14', null)
+) as v(id, code, marca, nome, dono, raca, sexo, nasc, leite);
+
+insert into public.animals (id, farm_id, code, marking_number, name, owner_id, breed_id, sex, birth_date, mother_id, father_id)
+values ('30000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000001', 'NGVMH0N', '107', 'Bezerrinha',
+        (select id from public.owners where name = 'Luciano'), (select id from public.breeds where name = 'Girolando'),
+        'femea', '2026-09-01', '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004');

@@ -8,8 +8,12 @@ import { Entrar } from '@/pages/Entrar'
 import { EscolherFazenda } from '@/pages/EscolherFazenda'
 import { FazendasMaster } from '@/pages/master/FazendasMaster'
 import { PainelMaster } from '@/pages/master/PainelMaster'
+import { ProprietariosMaster } from '@/pages/master/ProprietariosMaster'
 import { UsuariosMaster } from '@/pages/master/UsuariosMaster'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
+import { FichaAnimal } from '@/pages/rebanho/FichaAnimal'
+import { FormAnimal } from '@/pages/rebanho/FormAnimal'
+import { Rebanho } from '@/pages/rebanho/Rebanho'
 
 export const rotas = [
   { path: '/entrar', element: <Entrar /> },
@@ -30,7 +34,24 @@ export const rotas = [
     ),
     children: [
       { index: true, element: <Dashboard /> },
-      { path: 'rebanho', element: <PaginaEmConstrucao titulo="Rebanho" etapa="Etapa 7" /> },
+      { path: 'rebanho', element: <Rebanho /> },
+      {
+        path: 'rebanho/novo',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormAnimal />
+          </ExigePapel>
+        ),
+      },
+      { path: 'rebanho/:id', element: <FichaAnimal /> },
+      {
+        path: 'rebanho/:id/editar',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormAnimal />
+          </ExigePapel>
+        ),
+      },
       { path: 'atividades', element: <PaginaEmConstrucao titulo="Atividades" etapa="Etapa 8" /> },
       { path: 'leite', element: <PaginaEmConstrucao titulo="Leite" etapa="Etapa 10" /> },
       { path: 'estoque', element: <PaginaEmConstrucao titulo="Estoque" etapa="Etapa 9" /> },
@@ -54,6 +75,7 @@ export const rotas = [
           { index: true, element: <Navigate to="usuarios" replace /> },
           { path: 'usuarios', element: <UsuariosMaster /> },
           { path: 'fazendas', element: <FazendasMaster /> },
+          { path: 'proprietarios', element: <ProprietariosMaster /> },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },

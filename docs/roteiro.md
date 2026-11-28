@@ -13,7 +13,7 @@ Cada etapa termina com PR revisado e funcionando em `staging`.
 | 5B    | Painel do Master           | Criar fazendas e usuários, definir papéis, redefinir senhas                                                                          | ✅     |
 | 5.1   | Identidade visual          | Novo visual bonito e de fácil leitura (cores, tipografia, componentes, ícones, logo), validado no celular e no PC antes dos módulos  | ✅     |
 | 6     | Backup                     | Backup diário criptografado no B2, retenção, alerta, anti-pausa e restauração testada                                                | ✅     |
-| 7     | Rebanho                    | Cadastro, código do animal, situação, reprodução, parto, pesagem, medicação, fotos, lista com busca/filtros                          | ⬜     |
+| 7     | Rebanho                    | Cadastro, código do animal, situação, reprodução, parto, pesagem, medicação, fotos, lista com busca/filtros                          | ⏳     |
 | 8     | Atividades                 | Criação, execuções com fotos, fluxo de confirmação, tela de concluídas                                                               | ⬜     |
 | 9     | Estoque                    | Itens, fornecedores, entradas, saídas, ajustes, alertas                                                                              | ⬜     |
 | 10    | Leite                      | Lançamento diário, montante, zerar (venda/perda), estimativa                                                                         | ⬜     |

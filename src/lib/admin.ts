@@ -145,3 +145,26 @@ export const NOME_PAPEL: Record<Papel, string> = {
   admin: 'Administrador',
   operator: 'Operador',
 }
+
+// ---------------------------------------------------------------- Proprietários
+export async function criarProprietario(nome: string) {
+  const { error } = await supabase.from('owners').insert({ name: nome.trim(), sort_order: 100 })
+  if (error) {
+    if (error.code === '23505') throw new Error('Já existe um proprietário com este nome.')
+    throw error
+  }
+}
+
+export async function atualizarProprietario(id: string, mudanca: { nome?: string; ativo?: boolean }) {
+  const { error } = await supabase
+    .from('owners')
+    .update({
+      ...(mudanca.nome !== undefined && { name: mudanca.nome.trim() }),
+      ...(mudanca.ativo !== undefined && { active: mudanca.ativo }),
+    })
+    .eq('id', id)
+  if (error) {
+    if (error.code === '23505') throw new Error('Já existe um proprietário com este nome.')
+    throw error
+  }
+}
