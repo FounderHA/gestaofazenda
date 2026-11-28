@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Baby, Flag, MessageSquarePlus, Stethoscope, Syringe, X } from 'lucide-react'
+import { Baby, Flag, MessageSquarePlus, Pill, Scale, Stethoscope, Syringe, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,7 @@ import { listarSemen, registrarEvento, type NovoEvento, type Semen } from '@/lib
 import { NOME_SITUACAO, type Animal, type Situacao } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
-type Acao = 'situacao' | 'inseminacao' | 'diagnostico' | 'observacao'
+type Acao = 'situacao' | 'inseminacao' | 'diagnostico' | 'observacao' | 'pesagem' | 'medicacao'
 
 function hojeISO() {
   const d = new Date()
@@ -71,6 +71,16 @@ export function AcoesAnimal({
               Mudar situação
             </BotaoAcao>
           )}
+          {ativa && (
+            <BotaoAcao icone={Scale} onClick={() => setAberta('pesagem')}>
+              Pesagem
+            </BotaoAcao>
+          )}
+          {ativa && (
+            <BotaoAcao icone={Pill} onClick={() => setAberta('medicacao')}>
+              Medicação
+            </BotaoAcao>
+          )}
           <BotaoAcao icone={MessageSquarePlus} onClick={() => setAberta('observacao')}>
             Observação
           </BotaoAcao>
@@ -85,6 +95,8 @@ export function AcoesAnimal({
         <FormSituacao destinos={destinos} aoSalvar={salvar} aoFechar={() => setAberta(null)} />
       )}
       {aberta === 'observacao' && <FormObservacao aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
+      {aberta === 'pesagem' && <FormPesagem aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
+      {aberta === 'medicacao' && <FormMedicacao aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
     </div>
   )
 }
@@ -416,6 +428,71 @@ function FormObservacao({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: ()
     >
       <CampoData valor={data} mudar={setData} />
       <CampoObs valor={obs} mudar={setObs} rotulo="Observação" />
+    </Moldura>
+  )
+}
+
+function FormPesagem({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: () => void }) {
+  const [data, setData] = useState(hojeISO)
+  const [peso, setPeso] = useState('')
+  const [obs, setObs] = useState('')
+  return (
+    <Moldura
+      titulo="Registrar pesagem"
+      aoFechar={aoFechar}
+      podeEnviar={peso.trim().length > 0}
+      aoEnviar={() => aoSalvar({ tipo: 'pesagem', data, peso, obs })}
+    >
+      <CampoData valor={data} mudar={setData} />
+      <Campo id="ev-peso-kg" rotulo="Peso (kg)">
+        <Input
+          id="ev-peso-kg"
+          inputMode="decimal"
+          placeholder="Ex.: 432,5"
+          value={peso}
+          onChange={(e) => setPeso(e.target.value.replace(/[^0-9.,]/g, ''))}
+        />
+      </Campo>
+      <CampoObs valor={obs} mudar={setObs} />
+    </Moldura>
+  )
+}
+
+function FormMedicacao({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: () => void }) {
+  const [data, setData] = useState(hojeISO)
+  const [medicamento, setMedicamento] = useState('')
+  const [dose, setDose] = useState('')
+  const [obs, setObs] = useState('')
+  return (
+    <Moldura
+      titulo="Registrar medicação"
+      aoFechar={aoFechar}
+      podeEnviar={medicamento.trim().length > 0}
+      aoEnviar={() => aoSalvar({ tipo: 'medicacao', data, medicamento, dose, obs })}
+    >
+      <CampoData valor={data} mudar={setData} />
+      <Campo id="ev-medicamento" rotulo="Medicamento">
+        <Input
+          id="ev-medicamento"
+          maxLength={120}
+          value={medicamento}
+          onChange={(e) => setMedicamento(e.target.value)}
+        />
+      </Campo>
+      <Campo id="ev-dose" rotulo="Dose (opcional)">
+        <Input
+          id="ev-dose"
+          maxLength={60}
+          placeholder="Ex.: 10 ml"
+          value={dose}
+          onChange={(e) => setDose(e.target.value)}
+        />
+      </Campo>
+      <p className="text-muted-foreground text-sm">
+        Não desconta do estoque (a saída é lançada no Estoque). Na Etapa 9 o medicamento passa a vir da lista
+        do estoque.
+      </p>
+      <CampoObs valor={obs} mudar={setObs} />
     </Moldura>
   )
 }

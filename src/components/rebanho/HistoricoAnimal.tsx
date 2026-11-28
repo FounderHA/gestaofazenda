@@ -1,4 +1,4 @@
-import { Baby, Flag, MessageSquare, Stethoscope, Syringe } from 'lucide-react'
+import { Baby, Flag, MessageSquare, Pill, Scale, Stethoscope, Syringe } from 'lucide-react'
 import { Link } from 'react-router'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { formatarCodigo } from '@/lib/codigo-animal'
@@ -11,6 +11,8 @@ const ICONE: Record<TipoEvento, typeof Flag> = {
   diagnostico: Stethoscope,
   parto: Baby,
   observacao: MessageSquare,
+  pesagem: Scale,
+  medicacao: Pill,
 }
 
 function titulo(e: Evento): string {
@@ -25,6 +27,10 @@ function titulo(e: Evento): string {
       return 'Parto'
     case 'observacao':
       return 'Observação'
+    case 'pesagem':
+      return `Pesagem: ${e.peso?.toLocaleString('pt-BR')} kg`
+    case 'medicacao':
+      return `Medicação: ${e.medicamento}`
   }
 }
 
@@ -48,6 +54,7 @@ export function HistoricoAnimal({ eventos }: { eventos: Evento[] }) {
           if (e.valor !== null) detalhes.push(`Valor: ${dinheiro(e.valor)}`)
         }
         if (e.tipo === 'situacao' && e.causa) detalhes.push(`Causa: ${e.causa}`)
+        if (e.tipo === 'medicacao' && e.dose) detalhes.push(`Dose: ${e.dose}`)
 
         return (
           <li key={e.id} className="relative">

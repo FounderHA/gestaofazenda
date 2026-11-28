@@ -3,7 +3,8 @@ import type { Situacao } from '@/lib/rebanho'
 
 /* Eventos do animal (Etapa 7B): situação, reprodução, parto e observações. */
 
-export type TipoEvento = 'situacao' | 'inseminacao' | 'diagnostico' | 'parto' | 'observacao'
+export type TipoEvento =
+  'situacao' | 'inseminacao' | 'diagnostico' | 'parto' | 'observacao' | 'pesagem' | 'medicacao'
 
 export interface Evento {
   id: string
@@ -18,6 +19,8 @@ export interface Evento {
   inseminador: string | null
   previsaoParto: string | null
   prenhe: boolean | null
+  medicamento: string | null
+  dose: string | null
   bezerro: { id: string; codigo: string; nome: string | null; marcacao: string | null } | null
   obs: string | null
   autor: string | null
@@ -36,6 +39,8 @@ type Linha = {
   inseminator: string | null
   expected_calving: string | null
   pregnant: boolean | null
+  medication: string | null
+  dose: string | null
   notes: string | null
   created_by: string | null
   created_at: string
@@ -44,7 +49,7 @@ type Linha = {
 }
 
 const CAMPOS =
-  'id, kind, occurred_on, new_status, buyer, weight_kg, price, cause, inseminator, expected_calving, pregnant, notes, created_by, created_at, semen(id, code, bull_name), calf:animals!animal_events_calf_id_fkey(id, code, name, marking_number)'
+  'id, kind, occurred_on, new_status, buyer, weight_kg, price, cause, inseminator, expected_calving, pregnant, medication, dose, notes, created_by, created_at, semen(id, code, bull_name), calf:animals!animal_events_calf_id_fkey(id, code, name, marking_number)'
 
 /** Histórico do animal, do mais recente para o mais antigo. */
 export async function listarEventos(animalId: string): Promise<Evento[]> {
@@ -78,6 +83,8 @@ export async function listarEventos(animalId: string): Promise<Evento[]> {
     inseminador: l.inseminator,
     previsaoParto: l.expected_calving,
     prenhe: l.pregnant,
+    medicamento: l.medication,
+    dose: l.dose,
     bezerro: l.calf
       ? { id: l.calf.id, codigo: l.calf.code, nome: l.calf.name, marcacao: l.calf.marking_number }
       : null,
@@ -101,6 +108,8 @@ export type NovoEvento =
   | { tipo: 'inseminacao'; data: string; semenId: string; inseminador?: string; obs?: string }
   | { tipo: 'diagnostico'; data: string; prenhe: boolean; obs?: string }
   | { tipo: 'observacao'; data: string; obs: string }
+  | { tipo: 'pesagem'; data: string; peso: string; obs?: string }
+  | { tipo: 'medicacao'; data: string; medicamento: string; dose?: string; obs?: string }
 
 const vazio = (v?: string) => (v === undefined || v.trim() === '' ? null : v.trim())
 /** Aceita "4.200,50" (padrão brasileiro) e "4200.50". */
@@ -131,7 +140,11 @@ export async function registrarEvento(fazendaId: string, animalId: string, e: No
         ? { semen_id: e.semenId, inseminator: vazio(e.inseminador) }
         : e.tipo === 'diagnostico'
           ? { pregnant: e.prenhe }
-          : {}
+          : e.tipo === 'pesagem'
+            ? { weight_kg: numero(e.peso) }
+            : e.tipo === 'medicacao'
+              ? { medication: vazio(e.medicamento), dose: vazio(e.dose) }
+              : {}
   const { error } = await supabase.from('animal_events').insert({ ...base, ...extra })
   if (error) {
     // As regras do banco já respondem em português (ex.: "Este sêmen não tem mais doses.").

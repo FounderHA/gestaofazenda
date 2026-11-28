@@ -3,6 +3,7 @@ import { ArrowLeft, Pencil } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { AcoesAnimal } from '@/components/rebanho/AcoesAnimal'
+import { AlteracoesAnimal } from '@/components/rebanho/AlteracoesAnimal'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { HistoricoAnimal } from '@/components/rebanho/HistoricoAnimal'
 import { Pilula } from '@/components/ui/pilula'
@@ -61,6 +62,7 @@ export function FichaAnimal() {
   const pai = rebanho.find((a) => a.id === animal.paiId)
   const filhos = rebanho.filter((a) => a.maeId === animal.id || a.paiId === animal.id)
   const ultimaInseminacao = eventos.find((e) => e.tipo === 'inseminacao')
+  const ultimaPesagem = eventos.find((e) => e.tipo === 'pesagem')
 
   return (
     <article className="max-w-3xl">
@@ -112,6 +114,12 @@ export function FichaAnimal() {
             )}
           </Dado>
           <Dado rotulo="Número de marcação">{animal.marcacao ?? '—'}</Dado>
+          <Dado rotulo="Última pesagem">
+            {ultimaPesagem?.peso != null ? `${ultimaPesagem.peso.toLocaleString('pt-BR')} kg` : '—'}
+            {ultimaPesagem && (
+              <span className="text-muted-foreground block text-sm">{dataBR(ultimaPesagem.data)}</span>
+            )}
+          </Dado>
           {animal.sexo === 'femea' && (
             <Dado rotulo="Média de leite">
               {animal.leite === null ? '—' : `${animal.leite.toLocaleString('pt-BR')} L/dia`}
@@ -184,9 +192,13 @@ export function FichaAnimal() {
         <HistoricoAnimal eventos={eventos} />
       </Secao>
 
-      <p className="text-muted-foreground mt-10 text-sm">
-        Em breve nesta ficha: pesagens, medicações, fotos e histórico de alterações (Etapa 7C).
-      </p>
+      {podeEditar && (
+        <Secao titulo="Alterações na ficha">
+          <AlteracoesAnimal animalId={animal.id} fazendaId={fazendaId} rebanho={rebanho} />
+        </Secao>
+      )}
+
+      <p className="text-muted-foreground mt-10 text-sm">Em breve nesta ficha: fotos (Etapa 7C, parte 2).</p>
     </article>
   )
 }

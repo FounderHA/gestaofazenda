@@ -49,6 +49,8 @@ const insem: eventos.Evento = {
   inseminador: 'João',
   previsaoParto: '2026-12-09',
   prenhe: null,
+  medicamento: null,
+  dose: null,
   bezerro: null,
   obs: null,
   autor: 'Ana Souza',
@@ -98,5 +100,43 @@ describe('ficha do animal — ações por estado', () => {
     expect(await screen.findByText('Inseminação')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Diagnóstico/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Observação/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('ficha do animal — pesagem e medicação', () => {
+  it('mostra a última pesagem e os botões de pesagem e medicação para animal ativo', async () => {
+    const pesagem: eventos.Evento = {
+      ...insem,
+      id: 'p1',
+      tipo: 'pesagem',
+      data: '2026-11-20',
+      peso: 432.5,
+      semen: null,
+      previsaoParto: null,
+    }
+    vi.mocked(eventos.listarEventos).mockResolvedValue([pesagem, insem])
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('inseminada')])
+    renderizarApp(sessaoLogada(), '/rebanho/v1')
+    expect(await screen.findByText('432,5 kg')).toBeInTheDocument()
+    expect(screen.getByText('Pesagem: 432,5 kg')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Pesagem$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Medicação$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Mostrar alterações/ })).toBeInTheDocument()
+  })
+
+  it('animal vendido não recebe pesagem nem medicação', async () => {
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('vazia', 'vendida')])
+    renderizarApp(sessaoLogada(), '/rebanho/v1')
+    expect(await screen.findByRole('button', { name: /Observação/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pesagem$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Medicação$/ })).not.toBeInTheDocument()
+  })
+
+  it('Operador não vê as alterações (o log é só para Admin e Master)', async () => {
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('vazia')])
+    const operador = { ...FAZENDA_A, papel: 'operator' as const }
+    renderizarApp(sessaoLogada({ fazendas: [operador], fazendaAtiva: operador }), '/rebanho/v1')
+    expect(await screen.findByText('Mimosa')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mostrar alterações/ })).not.toBeInTheDocument()
   })
 })
