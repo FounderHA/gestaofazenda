@@ -15,13 +15,14 @@ function renderizar(caminho = '/') {
 }
 
 describe('app', () => {
-  it('abre no Dashboard com o menu principal', () => {
+  it('abre no Dashboard com as abas e a engrenagem', () => {
     renderizar()
     expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Menu principal' })
-    for (const aba of ['Rebanho', 'Atividades', 'Leite', 'Estoque', 'Finanças', 'Configurações']) {
+    for (const aba of ['Início', 'Rebanho', 'Atividades', 'Leite', 'Estoque', 'Finanças']) {
       expect(menu).toHaveTextContent(aba)
     }
+    expect(screen.getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes')
   })
 
   it('troca o tema e a fonte em Configurações', async () => {

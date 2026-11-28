@@ -3,7 +3,6 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { PaginaEmConstrucao } from '@/components/layout/PaginaEmConstrucao'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
-import { Mais } from '@/pages/Mais'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
 
 export const rotas = [
@@ -18,7 +17,6 @@ export const rotas = [
       { path: 'estoque', element: <PaginaEmConstrucao titulo="Estoque" etapa="Etapa 9" /> },
       { path: 'financas', element: <PaginaEmConstrucao titulo="Finanças" etapa="Etapa 12" /> },
       { path: 'configuracoes', element: <Configuracoes /> },
-      { path: 'mais', element: <Mais /> },
       { path: '*', element: <NaoEncontrada /> },
     ],
   },

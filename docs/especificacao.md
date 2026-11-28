@@ -67,8 +67,9 @@ acesso (exceto Master). São aplicadas **no banco** via RLS.
 ## 4. Navegação
 
 Abas: **Dashboard · Rebanho · Atividades · Leite · Estoque · Finanças**
-(Finanças só Admin/Master). No PC: menu lateral; no celular: abas na parte
-inferior.
+(Finanças só Admin/Master). Celular e PC usam o mesmo desenho: cabeçalho com
+a foto da fazenda, o nome e a engrenagem (Configurações); logo abaixo, as
+abas; depois, o conteúdo.
 
 ## 5. Dashboard (tela inicial)
 
