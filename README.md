@@ -65,6 +65,6 @@ docs/           especificação, decisões e roteiro
   (ex.: `feat/cadastro-animal`, `fix/saldo-estoque`, `docs/adr-0008`).
 - Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
   (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
-- Todo merge passa por PR com CI verde.
+- Todo merge passa por PR com CI verde (`.github/workflows/ci.yml`: app + banco).
 - Mudança de banco = nova migração em `supabase/migrations/` + testes de RLS.
 - Mudança de escopo = atualizar `docs/especificacao.md` no mesmo PR.
