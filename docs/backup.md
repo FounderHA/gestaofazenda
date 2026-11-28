@@ -47,6 +47,12 @@ Se algum passo falhar, o GitHub envia **e-mail** ao dono do repositório.
 
 ## Teste de restauração manual (fazer a cada 3 meses)
 
+| Data       | Arquivo                                        | Resultado                |
+| ---------- | ---------------------------------------------- | ------------------------ |
+| 2026-11-28 | daily/gestaofazenda-2026-11-28-2052.tar.gz.age | ✅ 35 tabelas conferidas |
+
+Próximo teste: **fevereiro de 2027**.
+
 Prova que um arquivo do B2 abre com a chave privada e restaura inteiro.
 
 1. Baixe o arquivo mais recente de `daily/` no site do Backblaze.
