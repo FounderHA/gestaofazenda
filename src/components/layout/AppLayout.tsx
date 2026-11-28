@@ -57,7 +57,7 @@ export function AppLayout() {
       </header>
 
       <nav aria-label="Menu principal" className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl overflow-x-auto md:gap-1 md:px-6">
+        <div className="mx-auto flex w-full max-w-6xl overflow-x-auto md:justify-center md:gap-1 md:px-6">
           {NAVEGACAO.map(({ caminho, rotulo, icone: Icone }) => (
             <NavLink
               key={caminho}

@@ -1,12 +1,5 @@
-import {
-  PawPrint,
-  ClipboardList,
-  LayoutDashboard,
-  Milk,
-  Package,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
+import { ClipboardList, LayoutDashboard, Milk, Package, Wallet, type LucideIcon } from 'lucide-react'
+import { CabecaBoi } from '@/components/icones/CabecaBoi'
 
 export type Papel = 'master' | 'admin' | 'operator'
 
@@ -21,7 +14,7 @@ export interface ItemNavegacao {
 /** Abas do topo (celular e PC). Configurações fica na engrenagem do cabeçalho. */
 export const NAVEGACAO: ItemNavegacao[] = [
   { caminho: '/', rotulo: 'Início', icone: LayoutDashboard },
-  { caminho: '/rebanho', rotulo: 'Rebanho', icone: PawPrint },
+  { caminho: '/rebanho', rotulo: 'Rebanho', icone: CabecaBoi },
   { caminho: '/atividades', rotulo: 'Atividades', icone: ClipboardList },
   { caminho: '/leite', rotulo: 'Leite', icone: Milk },
   { caminho: '/estoque', rotulo: 'Estoque', icone: Package },
