@@ -26,3 +26,16 @@ O Supabase Free não tem backup automático e pausa projetos inativos.
   momento.
 - Chaves de criptografia e do B2 em GitHub Secrets; a chave de restauração
   também guardada fora do GitHub.
+
+## Implementação (Etapa 6)
+
+- Cópia com `supabase db dump` (contas `auth` + dados `public`, estrutura e
+  papéis), sem senha do banco: usa o token do ambiente `producao`.
+- **Teste de restauração automático a cada backup**: o workflow restaura a
+  cópia num Supabase temporário e confere tabela a tabela antes de enviar.
+- Criptografia com **age** (chave pública no GitHub, privada só com o dono).
+- B2 com **Object Lock** em modo **compliance** (a chave do B2 restrita ao bucket
+  ainda traz bypassGovernance, então o modo governance não protegeria) além das
+  regras de ciclo de vida.
+- Storage (fotos) fica para a Etapa 7, quando existir.
+- Procedimentos: [`docs/backup.md`](../backup.md).
