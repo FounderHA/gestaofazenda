@@ -11,11 +11,13 @@ export type Database = {
           cause: string | null
           created_at: string
           created_by: string | null
+          dose: string | null
           expected_calving: string | null
           farm_id: string
           id: string
           inseminator: string | null
           kind: string
+          medication: string | null
           new_status: string | null
           notes: string | null
           occurred_on: string
@@ -34,11 +36,13 @@ export type Database = {
           cause?: string | null
           created_at?: string
           created_by?: string | null
+          dose?: string | null
           expected_calving?: string | null
           farm_id: string
           id?: string
           inseminator?: string | null
           kind: string
+          medication?: string | null
           new_status?: string | null
           notes?: string | null
           occurred_on: string
@@ -56,11 +60,13 @@ export type Database = {
           cause?: string | null
           created_at?: string
           created_by?: string | null
+          dose?: string | null
           expected_calving?: string | null
           farm_id?: string
           id?: string
           inseminator?: string | null
           kind?: string
+          medication?: string | null
           new_status?: string | null
           notes?: string | null
           occurred_on?: string
