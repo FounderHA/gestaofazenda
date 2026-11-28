@@ -27,11 +27,23 @@
   duas ações lado a lado.
 - Link "Mostrar todas →" no canto do título de cada seção.
 
+### C — App de gestão de rebanho leiteiro (celular)
+
+Aproveitada só a **estrutura** do painel (as cores azuis não, já que o
+visual é monocromático):
+
+- **Números grandes no topo** (animais ativos, animais em lactação).
+- **Faixa de contadores por estado reprodutivo**, cada um com **borda
+  colorida** e número grande (Prenhas, Vazias, Inseminadas…).
+- **Indicadores reprodutivos** (intervalo entre partos, serviços por
+  concepção, taxas de serviço, concepção e prenhez em gráfico de rosca).
+  → Ideias para uma evolução futura do Dashboard, ainda fora da v1.
+
 ## Síntese para o GestãoFazenda
 
 | Aspecto         | Direção                                                                                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base            | **Decidido:** tema claro com fundo **branco**; tema escuro com fundo **preto**. Cartões e bordas em tons de cinza sobre essa base.                                               |
+| Base            | **Decidido:** tema claro com fundo **branco**; tema escuro com fundo **grafite #18181B** (preto puro foi descartado). Cartões e bordas em tons de cinza sobre essa base.         |
 | Cor de acento   | **Decidido: monocromático.** Destaques em preto no tema claro e em branco no tema escuro (aba ativa, botão principal). Cor só nos estados.                                       |
 | Cores de estado | Fixas e consistentes: verde = ok/prenha, âmbar = atenção/inseminada, vermelho = alerta/estoque baixo, cinza = inativo. Sempre com texto ou ícone junto (não depender só da cor). |
 | Botões          | Principal sólido de alto contraste (preto no claro, branco no escuro); secundário com contorno. Altura mínima 44 px.                                                             |

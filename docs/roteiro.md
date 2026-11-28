@@ -10,7 +10,7 @@ Cada etapa termina com PR revisado e funcionando em `staging`.
 | 3     | Banco base (local)         | Migrações: fazendas, perfis, `farm_members`, `is_master()`, listas fixas, `audit_log`, `app_events`; testes pgTAP de RLS passando        | ⬜     |
 | 4     | Ambientes e CI             | Supabase `staging` e `prod`; GitHub Actions (lint, tipos, testes, RLS, migrações); Cloudflare Pages com prévia por PR                    | ⬜     |
 | 5     | Login e acesso             | Login por e-mail, escolha de fazenda, menus por papel, preferências de tema/fonte                                                        | ⬜     |
-| 5.1   | Identidade visual          | Novo visual bonito e de fácil leitura (cores, tipografia, componentes, ícones, logo), validado no celular e no PC antes dos módulos      | ⬜     |
+| 5.1   | Identidade visual          | Novo visual bonito e de fácil leitura (cores, tipografia, componentes, ícones, logo), validado no celular e no PC antes dos módulos      | ⏳     |
 | 6     | Backup                     | Backup diário criptografado no B2, retenção, alerta, anti-pausa e restauração testada                                                    | ⬜     |
 | 7     | Rebanho                    | Cadastro, código do animal, situação, reprodução, parto, pesagem, medicação, fotos, lista com busca/filtros                              | ⬜     |
 | 8     | Atividades                 | Criação, execuções com fotos, fluxo de confirmação, tela de concluídas                                                                   | ⬜     |

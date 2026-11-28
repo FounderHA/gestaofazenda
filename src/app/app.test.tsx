@@ -17,7 +17,7 @@ function renderizar(caminho = '/') {
 describe('app', () => {
   it('abre no Dashboard com o menu principal', () => {
     renderizar()
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Menu principal' })
     for (const aba of ['Rebanho', 'Atividades', 'Leite', 'Estoque', 'Finanças', 'Configurações']) {
       expect(menu).toHaveTextContent(aba)

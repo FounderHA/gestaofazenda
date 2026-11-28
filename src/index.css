@@ -1,42 +1,64 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens de cor (padrão shadcn/ui). Claro por padrão, escuro com .dark */
+/*
+ * Identidade visual (docs/identidade-visual.md)
+ * - Claro: fundo branco, destaques em preto.
+ * - Escuro: fundo grafite (#18181B), destaques em branco.
+ * - Cor apenas para estados (sucesso, atenção, alerta).
+ */
 :root {
-  --background: oklch(0.99 0.003 145);
-  --foreground: oklch(0.2 0.02 150);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 150);
-  --muted: oklch(0.96 0.008 145);
-  --muted-foreground: oklch(0.48 0.02 150);
-  --primary: oklch(0.52 0.14 150);
-  --primary-foreground: oklch(0.99 0 0);
-  --accent: oklch(0.94 0.03 150);
-  --accent-foreground: oklch(0.3 0.08 150);
-  --border: oklch(0.91 0.01 145);
-  --ring: oklch(0.52 0.14 150);
-  --destructive: oklch(0.58 0.22 27);
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --muted: #f4f4f5;
+  --muted-foreground: #6b6b70;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --accent: #f0f0f1;
+  --accent-foreground: #0a0a0a;
+  --border: #e4e4e7;
+  --ring: #0a0a0a;
+
+  /* Estados */
+  --sucesso: #15803d;
+  --sucesso-suave: #dcfce7;
+  --atencao: #b45309;
+  --atencao-suave: #fef3c7;
+  --alerta: #dc2626;
+  --alerta-suave: #fee2e2;
+
   --radius: 0.75rem;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 150);
-  --foreground: oklch(0.95 0.01 145);
-  --card: oklch(0.21 0.012 150);
-  --card-foreground: oklch(0.95 0.01 145);
-  --muted: oklch(0.25 0.012 150);
-  --muted-foreground: oklch(0.7 0.02 150);
-  --primary: oklch(0.7 0.15 150);
-  --primary-foreground: oklch(0.16 0.02 150);
-  --accent: oklch(0.28 0.04 150);
-  --accent-foreground: oklch(0.92 0.05 150);
-  --border: oklch(0.3 0.012 150);
-  --ring: oklch(0.7 0.15 150);
-  --destructive: oklch(0.65 0.2 25);
+  --background: #18181b;
+  --foreground: #fafafa;
+  --card: #222226;
+  --card-foreground: #fafafa;
+  --muted: #2a2a2f;
+  --muted-foreground: #a1a1aa;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --accent: #2e2e34;
+  --accent-foreground: #fafafa;
+  --border: #34343a;
+  --ring: #fafafa;
+
+  --sucesso: #4ade80;
+  --sucesso-suave: #052e16;
+  --atencao: #fbbf24;
+  --atencao-suave: #3a2604;
+  --alerta: #f87171;
+  --alerta-suave: #3b0d0d;
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -49,10 +71,19 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
-  --color-destructive: var(--destructive);
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-suave: var(--sucesso-suave);
+  --color-atencao: var(--atencao);
+  --color-atencao-suave: var(--atencao-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  /* Compatibilidade com componentes shadcn */
+  --color-destructive: var(--alerta);
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 /* Tamanho da fonte (preferência do usuário). Tudo em rem escala junto. */
@@ -80,12 +111,6 @@ html[data-fonte='extra'] {
     color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      sans-serif;
+    @apply bg-background text-foreground font-sans antialiased;
   }
 }

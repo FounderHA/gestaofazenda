@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PaginaEmConstrucao } from '@/components/layout/PaginaEmConstrucao'
 import { Configuracoes } from '@/pages/Configuracoes'
+import { Dashboard } from '@/pages/Dashboard'
 import { Mais } from '@/pages/Mais'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
 
@@ -10,7 +11,7 @@ export const rotas = [
     path: '/',
     element: <AppLayout />,
     children: [
-      { index: true, element: <PaginaEmConstrucao titulo="Dashboard" etapa="Etapa 11" /> },
+      { index: true, element: <Dashboard /> },
       { path: 'rebanho', element: <PaginaEmConstrucao titulo="Rebanho" etapa="Etapa 7" /> },
       { path: 'atividades', element: <PaginaEmConstrucao titulo="Atividades" etapa="Etapa 8" /> },
       { path: 'leite', element: <PaginaEmConstrucao titulo="Leite" etapa="Etapa 10" /> },
