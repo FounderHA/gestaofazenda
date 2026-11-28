@@ -26,34 +26,34 @@ despesas.
   definido **por fazenda**. Com mais de uma fazenda, o usuário escolhe ao
   entrar (lembra a última).
 
-| Papel | Escopo | Quem |
-|---|---|---|
-| **Master** | Todas as fazendas e o sistema | Somente o dono do sistema |
-| **Admin** | Uma fazenda | Gerente / dono da fazenda |
-| **Operador** | Uma fazenda | Funcionários |
+| Papel        | Escopo                        | Quem                      |
+| ------------ | ----------------------------- | ------------------------- |
+| **Master**   | Todas as fazendas e o sistema | Somente o dono do sistema |
+| **Admin**    | Uma fazenda                   | Gerente / dono da fazenda |
+| **Operador** | Uma fazenda                   | Funcionários              |
 
 O Master é uma marca no perfil, **não alterável pelo app** (só por migração
 ou painel do Supabase).
 
 ### 2.1 Matriz de permissões
 
-| Ação | Master | Admin | Operador |
-|---|:-:|:-:|:-:|
-| Criar fazendas | ✅ | ❌ | ❌ |
-| Criar usuários, definir papéis, redefinir senhas | ✅ | ❌ | ❌ |
-| Listas fixas (raças, tipos de estoque, unidades, categorias de despesa) | ✅ | ❌ | ❌ |
-| Cadastro de produtos do estoque | ✅ | ❌ | ❌ |
-| Cadastro de fornecedores, proprietários e sêmen | ✅ | ❌ | ❌ |
-| Animais: cadastrar, editar, situação, reprodução, pesagem, medicação | ✅ | ✅ | 👁️ consulta |
-| Estoque: entrada e ajuste | ✅ | ✅ | ❌ |
-| Estoque: saída | ✅ | ✅ | ✅ |
-| Leite: lançar produção e zerar montante | ✅ | ✅ | ✅ |
-| Atividades: criar, registrar execução, sinalizar conclusão | ✅ | ✅ | ✅ |
-| Atividades: confirmar, recusar, cancelar, excluir, ver concluídas | ✅ | ✅ | ❌ |
-| Configurações da fazenda (dias de ordenha) | ✅ | ✅ | ❌ |
-| Finanças | ✅ | ✅ | ❌ |
-| Log / Histórico | ✅ todas | ✅ da fazenda | ❌ |
-| Preferências pessoais (tema, fonte) | ✅ | ✅ | ✅ |
+| Ação                                                                    |  Master  |     Admin     |  Operador   |
+| ----------------------------------------------------------------------- | :------: | :-----------: | :---------: |
+| Criar fazendas                                                          |    ✅    |      ❌       |     ❌      |
+| Criar usuários, definir papéis, redefinir senhas                        |    ✅    |      ❌       |     ❌      |
+| Listas fixas (raças, tipos de estoque, unidades, categorias de despesa) |    ✅    |      ❌       |     ❌      |
+| Cadastro de produtos do estoque                                         |    ✅    |      ❌       |     ❌      |
+| Cadastro de fornecedores, proprietários e sêmen                         |    ✅    |      ❌       |     ❌      |
+| Animais: cadastrar, editar, situação, reprodução, pesagem, medicação    |    ✅    |      ✅       | 👁️ consulta |
+| Estoque: entrada e ajuste                                               |    ✅    |      ✅       |     ❌      |
+| Estoque: saída                                                          |    ✅    |      ✅       |     ✅      |
+| Leite: lançar produção e zerar montante                                 |    ✅    |      ✅       |     ✅      |
+| Atividades: criar, registrar execução, sinalizar conclusão              |    ✅    |      ✅       |     ✅      |
+| Atividades: confirmar, recusar, cancelar, excluir, ver concluídas       |    ✅    |      ✅       |     ❌      |
+| Configurações da fazenda (dias de ordenha)                              |    ✅    |      ✅       |     ❌      |
+| Finanças                                                                |    ✅    |      ✅       |     ❌      |
+| Log / Histórico                                                         | ✅ todas | ✅ da fazenda |     ❌      |
+| Preferências pessoais (tema, fonte)                                     |    ✅    |      ✅       |     ✅      |
 
 Todas as regras valem apenas dentro das fazendas às quais o usuário tem
 acesso (exceto Master). São aplicadas **no banco** via RLS.
@@ -85,11 +85,11 @@ Evolui aos poucos.
 
 ### 6.1 Identificação (três camadas)
 
-| Camada | Uso | Regras |
-|---|---|---|
-| ID interno (UUID) | Ligações técnicas | Invisível, imutável |
+| Camada               | Uso                                                   | Regras                                                                                                                   |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ID interno (UUID)    | Ligações técnicas                                     | Invisível, imutável                                                                                                      |
 | **Código do Animal** | Identificação em telas e relatórios ("CPF do animal") | 7 caracteres (6 + dígito verificador), alfabeto sem I/L/O/U, aleatório, gerado pelo sistema, **único global e imutável** |
-| Número de marcação | O que vai na pele | **Formato em aberto.** Opcional; único por fazenda quando preenchido |
+| Número de marcação   | O que vai na pele                                     | **Formato em aberto.** Opcional; único por fazenda quando preenchido                                                     |
 
 Busca por código, número de marcação ou nome/apelido.
 
@@ -109,12 +109,12 @@ Busca por código, número de marcação ou nome/apelido.
 
 `Na fazenda` · `Vendida` · `Abatida` · `Morta` · `Desaparecida`
 
-| Mudança para | Dados pedidos |
-|---|---|
-| Vendida | Data, comprador (texto livre), peso, valor |
-| Morta | Data, causa |
-| Desaparecida | Data (pode voltar para "Na fazenda") |
-| Abatida | Nenhum dado extra |
+| Mudança para | Dados pedidos                              |
+| ------------ | ------------------------------------------ |
+| Vendida      | Data, comprador (texto livre), peso, valor |
+| Morta        | Data, causa                                |
+| Desaparecida | Data (pode voltar para "Na fazenda")       |
+| Abatida      | Nenhum dado extra                          |
 
 Cada mudança gera um evento no histórico.
 
@@ -198,12 +198,12 @@ Qualquer status aberto ─(Admin)─► Cancelada (com motivo)
 
 ### 9.2 Movimentações (imutáveis)
 
-| Tipo | Quem | Dados |
-|---|---|---|
-| Inicial | Master/Admin | Item, quantidade, custo |
+| Tipo    | Quem         | Dados                                                                                                       |
+| ------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Inicial | Master/Admin | Item, quantidade, custo                                                                                     |
 | Entrada | Master/Admin | Item, quantidade, custo unitário, data da compra, fornecedor (lista), nota fiscal (opcional, número e foto) |
-| Saída | Todos | Item, quantidade |
-| Ajuste | Master/Admin | Item, quantidade (+/−), motivo |
+| Saída   | Todos        | Item, quantidade                                                                                            |
+| Ajuste  | Master/Admin | Item, quantidade (+/−), motivo                                                                              |
 
 Data, hora e responsável são automáticos. Saldo negativo é permitido e gera
 alerta. Erros são corrigidos por ajuste, nunca por edição.

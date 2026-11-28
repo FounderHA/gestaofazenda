@@ -4,9 +4,11 @@
 - **Data:** 2026-11-27
 
 ## Contexto
+
 O Supabase Free não tem backup automático e pausa projetos inativos.
 
 ## Decisão
+
 - GitHub Actions agendado (diário):
   - `pg_dump` do banco de produção;
   - cópia incremental das fotos do Storage;
@@ -19,6 +21,7 @@ O Supabase Free não tem backup automático e pausa projetos inativos.
   testado.**
 
 ## Consequências
+
 - Independência do plano Free; migração para outro Postgres a qualquer
   momento.
 - Chaves de criptografia e do B2 em GitHub Secrets; a chave de restauração

@@ -4,10 +4,12 @@
 - **Data:** 2026-11-27
 
 ## Contexto
+
 O app acessa o banco diretamente (supabase-js). Permissões só no front-end
 seriam contornáveis; precisam ser garantidas no banco.
 
 ## Decisão
+
 - **Master:** `profiles.is_master = true`, fora de `farm_members`. Acesso
   total a todas as fazendas. Não pode ser definido pelo app (coluna protegida
   por gatilho/política; só migração ou painel).
@@ -21,5 +23,6 @@ seriam contornáveis; precisam ser garantidas no banco.
   pode e **não** pode fazer, incluindo usuário de outra fazenda.
 
 ## Consequências
+
 - Segurança independe do front-end.
 - Toda nova tabela exige políticas e testes antes do merge.
