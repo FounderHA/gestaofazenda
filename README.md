@@ -59,6 +59,13 @@ supabase/
 docs/           especificação, decisões e roteiro
 ```
 
+## Publicação
+
+- **App:** Cloudflare Pages, ligada ao GitHub. Cada merge na `main` publica o
+  app; cada PR ganha um endereço de prévia. Build `npm run build`, saída `dist`.
+  Cabeçalhos de cache e segurança em `public/_headers`.
+- **Banco:** projeto Supabase `GestãoFazenda` (São Paulo).
+
 ## Fluxo de trabalho
 
 - `main` protegida; todo trabalho em branch `tipo/descricao`
