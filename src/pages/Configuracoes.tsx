@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeftRight, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { Link } from 'react-router'
 import { usePreferencias } from '@/app/PreferenciasProvider'
 import { useSessaoLogada } from '@/app/sessao'
@@ -58,6 +58,20 @@ export function Configuracoes() {
           </Button>
         </div>
       </section>
+
+      {perfil.isMaster && (
+        <Link
+          to="/master"
+          className="bg-card hover:bg-muted mt-4 flex min-h-16 items-center gap-3 rounded-xl border px-4 transition-colors"
+        >
+          <ShieldCheck className="size-6" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-semibold">Painel do Master</span>
+            <span className="text-muted-foreground text-sm">Contas, acessos e fazendas</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-5" aria-hidden />
+        </Link>
+      )}
 
       <fieldset className="mt-8">
         <legend className="font-medium">Tema</legend>

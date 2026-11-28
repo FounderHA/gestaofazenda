@@ -1,11 +1,14 @@
-import { createBrowserRouter } from 'react-router'
-import { ExigePapel, Protegida } from '@/app/Protegida'
+import { createBrowserRouter, Navigate } from 'react-router'
+import { ExigeMaster, ExigePapel, Protegida } from '@/app/Protegida'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PaginaEmConstrucao } from '@/components/layout/PaginaEmConstrucao'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
 import { EscolherFazenda } from '@/pages/EscolherFazenda'
+import { FazendasMaster } from '@/pages/master/FazendasMaster'
+import { PainelMaster } from '@/pages/master/PainelMaster'
+import { UsuariosMaster } from '@/pages/master/UsuariosMaster'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
 
 export const rotas = [
@@ -40,6 +43,19 @@ export const rotas = [
         ),
       },
       { path: 'configuracoes', element: <Configuracoes /> },
+      {
+        path: 'master',
+        element: (
+          <ExigeMaster>
+            <PainelMaster />
+          </ExigeMaster>
+        ),
+        children: [
+          { index: true, element: <Navigate to="usuarios" replace /> },
+          { path: 'usuarios', element: <UsuariosMaster /> },
+          { path: 'fazendas', element: <FazendasMaster /> },
+        ],
+      },
       { path: '*', element: <NaoEncontrada /> },
     ],
   },

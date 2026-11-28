@@ -60,6 +60,7 @@ src/
   pages/        telas
   test/         configuração dos testes
 supabase/
+  functions/    Edge Functions (ex.: admin-usuarios: criar conta, redefinir senha)
   migrations/   alterações do banco, em ordem (nunca editar uma já aplicada em produção)
   tests/        testes de permissão (pgTAP)
 docs/           especificação, decisões e roteiro
@@ -70,7 +71,8 @@ docs/           especificação, decisões e roteiro
 - **App:** Cloudflare Pages, ligada ao GitHub. Cada merge na `main` publica o
   app; cada PR ganha um endereço de prévia. Build `npm run build`, saída `dist`.
   Cabeçalhos de cache e segurança em `public/_headers`.
-- **Banco:** projeto Supabase `GestãoFazenda` (São Paulo).
+- **Banco e funções:** projeto Supabase `GestãoFazenda` (São Paulo). O workflow
+  "Deploy do Supabase" aplica as migrações e publica as Edge Functions após o merge.
 
 ## Fluxo de trabalho
 
