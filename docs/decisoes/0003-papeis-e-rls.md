@@ -15,7 +15,8 @@ seriam contornáveis; precisam ser garantidas no banco.
   por gatilho/política; só migração ou painel).
 - **Admin / Operador:** `farm_members.role`, por fazenda.
 - Funções SQL `security definer` estáveis: `is_master()`,
-  `has_farm_role(farm_id, roles[])`, usadas em todas as políticas.
+  `has_farm_role(farm_id, roles[])`, usadas em todas as políticas. Ficam no
+  schema `private`, que não é exposto pela API (implementado na Etapa 3).
 - RLS habilitado em **todas** as tabelas, sem exceção; Storage com políticas
   por fazenda (caminho `farm_id/...`).
 - Matriz de permissões: ver `docs/especificacao.md` §2.1.

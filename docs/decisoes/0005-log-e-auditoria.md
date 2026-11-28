@@ -16,7 +16,8 @@ Supabase Free têm retenção curta.
    alterações feitas pelo painel do Supabase.
 2. **`app_events`:** eventos que não são alteração de dados (login, logout,
    falha de login, sincronização, cancelamento com motivo), gravados pelo
-   app via função RPC.
+   app via função RPC `log_app_event` (só usuário logado). O registro de
+   falha de login, que acontece antes de logar, será decidido na Etapa 5.
 
 - Ambas **imutáveis**: sem políticas de UPDATE/DELETE para ninguém.
 - Leitura: Admin (sua fazenda) e Master (todas). Operador não lê.
