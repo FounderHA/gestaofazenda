@@ -13,7 +13,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(41);
+select plan(42);
 
 -- ---------------------------------------------------------------- preparação
 create schema testes;
@@ -43,6 +43,10 @@ insert into public.farm_members (farm_id, user_id, role) values
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a3', 'operator'),
   ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a4', 'admin');
 
+-- Total real de fazendas (visto pelo dono do banco), para comparar com o Master.
+create table testes.total_fazendas as select count(*) as total from public.farms;
+grant select on testes.total_fazendas to authenticated;
+
 -- ------------------------------------------------------------------ estrutura
 select is(
   (select count(*) from pg_tables where schemaname = 'public' and not rowsecurity),
@@ -50,7 +54,7 @@ select is(
   'RLS está ativo em todas as tabelas do schema public'
 );
 select is(
-  (select count(*) from public.profiles),
+  (select count(*) from public.profiles where id::text like '00000000-0000-0000-0000-0000000000a_'),
   5::bigint,
   'Criar a conta no Auth cria o perfil automaticamente'
 );
@@ -83,7 +87,16 @@ set local role postgres;
 set local role authenticated;
 select testes.como('00000000-0000-0000-0000-0000000000a1');
 
-select is((select count(*) from public.farms), 2::bigint, 'Master vê todas as fazendas');
+select is(
+  (select count(*) from public.farms),
+  (select total from testes.total_fazendas),
+  'Master vê todas as fazendas'
+);
+select is(
+  (select count(*) from public.farms where id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')),
+  2::bigint,
+  'Master vê as fazendas A e B (sem ser membro delas)'
+);
 select lives_ok(
   $$insert into public.farms (id, name) values ('00000000-0000-0000-0000-0000000000f3', 'Fazenda C')$$,
   'Master cria fazenda'
@@ -162,7 +175,7 @@ select lives_ok(
   'Usuário altera o próprio nome e preferências'
 );
 select results_eq(
-  'select id from public.profiles order by id',
+  $$select id from public.profiles where id::text like '00000000-0000-0000-0000-0000000000a_' order by id$$,
   array[
     '00000000-0000-0000-0000-0000000000a1'::uuid,
     '00000000-0000-0000-0000-0000000000a2'::uuid,
@@ -246,7 +259,8 @@ select is(
   'A tentativa do Admin da A de mudar a Fazenda B não teve efeito'
 );
 select is(
-  (select count(*) from public.app_events where event_type = 'logout'),
+  (select count(*) from public.app_events
+    where event_type = 'logout' and user_id = '00000000-0000-0000-0000-0000000000a3'),
   1::bigint,
   'O evento do Operador foi gravado'
 );

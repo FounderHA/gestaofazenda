@@ -10,6 +10,9 @@ dev-dist/
 .env
 .env.*
 !.env.example
+# Só valores PÚBLICOS (URL e chave publishable do Supabase).
+!.env.development
+!.env.production
 
 # Supabase local
 supabase/.branches/
