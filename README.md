@@ -34,6 +34,16 @@ npm run format       # formata o código
 npm run icones       # regenera os ícones do PWA a partir de public/favicon.svg
 ```
 
+### Banco de dados local (precisa do Docker Desktop aberto)
+
+```powershell
+npm run db:iniciar   # sobe o Supabase local (Postgres + Auth): http://127.0.0.1:54321
+npm run db:resetar   # recria o banco aplicando todas as migrações
+npm run db:testar    # testes de permissão (pgTAP)
+npm run db:lint      # procura erros nas funções SQL
+npm run db:parar     # desliga o Supabase local
+```
+
 ## Estrutura
 
 ```
@@ -43,6 +53,9 @@ src/
   lib/          utilitários e regras sem interface
   pages/        telas
   test/         configuração dos testes
+supabase/
+  migrations/   alterações do banco, em ordem (nunca editar uma já aplicada em produção)
+  tests/        testes de permissão (pgTAP)
 docs/           especificação, decisões e roteiro
 ```
 
