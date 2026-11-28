@@ -1,11 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
+import { AcoesAnimal } from '@/components/rebanho/AcoesAnimal'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
+import { HistoricoAnimal } from '@/components/rebanho/HistoricoAnimal'
 import { Pilula } from '@/components/ui/pilula'
 import { Secao } from '@/components/ui/secao'
 import { formatarCodigo } from '@/lib/codigo-animal'
+import { diasAte, listarEventos, type Evento } from '@/lib/eventos'
 import {
   dataBR,
   idade,
@@ -19,19 +22,27 @@ import {
 
 const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
 
-/** Ficha do animal: identificação, dados e família. */
+/** Ficha do animal: identificação, dados, reprodução, família e histórico. */
 export function FichaAnimal() {
   const { id } = useParams()
   const sessao = useSessaoLogada()
   const podeEditar = papelAtual(sessao) !== 'operator'
+  const fazendaId = sessao.fazendaAtiva!.id
   const [rebanho, setRebanho] = useState<Animal[] | null>(null)
+  const [eventos, setEventos] = useState<Evento[]>([])
   const [erro, setErro] = useState(false)
 
-  useEffect(() => {
-    listarAnimais(sessao.fazendaAtiva!.id)
-      .then(setRebanho)
+  const carregar = useCallback(() => {
+    if (!id) return
+    Promise.all([listarAnimais(fazendaId), listarEventos(id)])
+      .then(([animais, evs]) => {
+        setRebanho(animais)
+        setEventos(evs)
+      })
       .catch(() => setErro(true))
-  }, [sessao.fazendaAtiva])
+  }, [fazendaId, id])
+
+  useEffect(carregar, [carregar])
 
   if (erro) return <p role="alert">Não foi possível carregar o animal.</p>
   if (!rebanho) return <p className="text-muted-foreground text-sm">Carregando…</p>
@@ -49,6 +60,7 @@ export function FichaAnimal() {
   const mae = rebanho.find((a) => a.id === animal.maeId)
   const pai = rebanho.find((a) => a.id === animal.paiId)
   const filhos = rebanho.filter((a) => a.maeId === animal.id || a.paiId === animal.id)
+  const ultimaInseminacao = eventos.find((e) => e.tipo === 'inseminacao')
 
   return (
     <article className="max-w-3xl">
@@ -108,10 +120,51 @@ export function FichaAnimal() {
         </dl>
       </Secao>
 
+      {animal.sexo === 'femea' && animal.situacao === 'na_fazenda' && (
+        <Secao titulo="Reprodução">
+          <div className="bg-card rounded-xl border p-4">
+            <p className="font-semibold">{animal.estado ? NOME_ESTADO[animal.estado] : '—'}</p>
+            {ultimaInseminacao && animal.estado !== 'vazia' && (
+              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+                <Dado rotulo="Última inseminação">{dataBR(ultimaInseminacao.data)}</Dado>
+                {ultimaInseminacao.semen && (
+                  <Dado rotulo="Sêmen">
+                    {ultimaInseminacao.semen.codigo} — {ultimaInseminacao.semen.touro}
+                  </Dado>
+                )}
+                {ultimaInseminacao.previsaoParto && (
+                  <Dado rotulo="Previsão de parto">
+                    {dataBR(ultimaInseminacao.previsaoParto)}
+                    <span className="text-muted-foreground block">
+                      {textoPrazo(diasAte(ultimaInseminacao.previsaoParto))}
+                    </span>
+                  </Dado>
+                )}
+              </dl>
+            )}
+          </div>
+        </Secao>
+      )}
+
+      {podeEditar && (
+        <Secao titulo="Registrar">
+          <AcoesAnimal animal={animal} fazendaId={fazendaId} aoRegistrar={carregar} />
+        </Secao>
+      )}
+
       <Secao titulo="Família">
         <div className="space-y-2">
           <Parente rotulo="Mãe" desconhecido="Mãe desconhecida" animal={mae} />
-          <Parente rotulo="Pai" desconhecido="Pai desconhecido" animal={pai} />
+          {animal.paiSemen && !pai ? (
+            <div>
+              <p className="text-muted-foreground mb-1 text-xs font-medium">Pai (sêmen)</p>
+              <div className="bg-card flex min-h-14 items-center rounded-xl border px-4 font-medium">
+                {animal.paiSemen.codigo} — {animal.paiSemen.touro}
+              </div>
+            </div>
+          ) : (
+            <Parente rotulo="Pai" desconhecido="Pai desconhecido" animal={pai} />
+          )}
         </div>
       </Secao>
 
@@ -127,9 +180,12 @@ export function FichaAnimal() {
         </Secao>
       )}
 
+      <Secao titulo="Histórico" total={eventos.length}>
+        <HistoricoAnimal eventos={eventos} />
+      </Secao>
+
       <p className="text-muted-foreground mt-10 text-sm">
-        Em breve nesta ficha: situação, reprodução e observações (Etapa 7B); pesagens, medicações, fotos e
-        histórico de alterações (Etapa 7C).
+        Em breve nesta ficha: pesagens, medicações, fotos e histórico de alterações (Etapa 7C).
       </p>
     </article>
   )
@@ -178,4 +234,10 @@ function Parente({
       <CartaoAnimal animal={animal} />
     </div>
   )
+}
+
+function textoPrazo(dias: number): string {
+  if (dias === 0) return 'hoje'
+  if (dias > 0) return dias === 1 ? 'amanhã' : `em ${dias} dias`
+  return dias === -1 ? 'há 1 dia (atrasado)' : `há ${-dias} dias (atrasado)`
 }

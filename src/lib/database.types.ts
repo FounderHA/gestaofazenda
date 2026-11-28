@@ -3,6 +3,112 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      animal_events: {
+        Row: {
+          animal_id: string
+          buyer: string | null
+          calf_id: string | null
+          cause: string | null
+          created_at: string
+          created_by: string | null
+          expected_calving: string | null
+          farm_id: string
+          id: string
+          inseminator: string | null
+          kind: string
+          new_status: string | null
+          notes: string | null
+          occurred_on: string
+          pregnant: boolean | null
+          price: number | null
+          semen_id: string | null
+          updated_at: string
+          updated_by: string | null
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal_id: string
+          buyer?: string | null
+          calf_id?: string | null
+          cause?: string | null
+          created_at?: string
+          created_by?: string | null
+          expected_calving?: string | null
+          farm_id: string
+          id?: string
+          inseminator?: string | null
+          kind: string
+          new_status?: string | null
+          notes?: string | null
+          occurred_on: string
+          pregnant?: boolean | null
+          price?: number | null
+          semen_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          weight_kg?: number | null
+        }
+        Update: {
+          animal_id?: string
+          buyer?: string | null
+          calf_id?: string | null
+          cause?: string | null
+          created_at?: string
+          created_by?: string | null
+          expected_calving?: string | null
+          farm_id?: string
+          id?: string
+          inseminator?: string | null
+          kind?: string
+          new_status?: string | null
+          notes?: string | null
+          occurred_on?: string
+          pregnant?: boolean | null
+          price?: number | null
+          semen_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_events_animal_id_fkey'
+            columns: ['animal_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_calf_id_fkey'
+            columns: ['calf_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_semen_id_fkey'
+            columns: ['semen_id']
+            isOneToOne: false
+            referencedRelation: 'semen'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_semen_id_fkey'
+            columns: ['semen_id']
+            isOneToOne: false
+            referencedRelation: 'semen_balance'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       animals: {
         Row: {
           birth_date: string | null
@@ -13,6 +119,7 @@ export type Database = {
           deleted_at: string | null
           farm_id: string
           father_id: string | null
+          father_semen_id: string | null
           id: string
           marking_number: string | null
           milk_avg_l: number | null
@@ -36,6 +143,7 @@ export type Database = {
           deleted_at?: string | null
           farm_id: string
           father_id?: string | null
+          father_semen_id?: string | null
           id?: string
           marking_number?: string | null
           milk_avg_l?: number | null
@@ -58,6 +166,7 @@ export type Database = {
           deleted_at?: string | null
           farm_id?: string
           father_id?: string | null
+          father_semen_id?: string | null
           id?: string
           marking_number?: string | null
           milk_avg_l?: number | null
@@ -91,6 +200,20 @@ export type Database = {
             columns: ['father_id']
             isOneToOne: false
             referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_father_semen_id_fkey'
+            columns: ['father_semen_id']
+            isOneToOne: false
+            referencedRelation: 'semen'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animals_father_semen_id_fkey'
+            columns: ['father_semen_id']
+            isOneToOne: false
+            referencedRelation: 'semen_balance'
             referencedColumns: ['id']
           },
           {
@@ -410,6 +533,73 @@ export type Database = {
         }
         Relationships: []
       }
+      semen: {
+        Row: {
+          breed_id: string | null
+          bull_name: string
+          bull_registry: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          doses_purchased: number
+          farm_id: string
+          id: string
+          purchase_date: string | null
+          supplier: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          breed_id?: string | null
+          bull_name: string
+          bull_registry?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          doses_purchased: number
+          farm_id: string
+          id?: string
+          purchase_date?: string | null
+          supplier?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          breed_id?: string | null
+          bull_name?: string
+          bull_registry?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          doses_purchased?: number
+          farm_id?: string
+          id?: string
+          purchase_date?: string | null
+          supplier?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'semen_breed_id_fkey'
+            columns: ['breed_id']
+            isOneToOne: false
+            referencedRelation: 'breeds'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'semen_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       stock_types: {
         Row: {
           active: boolean
@@ -483,7 +673,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      semen_balance: {
+        Row: {
+          doses_left: number | null
+          doses_purchased: number
+          farm_id: string
+          id: string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: 'semen_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Functions: {
       log_app_event: {

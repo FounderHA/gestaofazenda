@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, Save } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formatarCodigo } from '@/lib/codigo-animal'
+import { listarEventos, listarSemen, type Semen } from '@/lib/eventos'
 import {
   cadastrarAnimal,
   editarAnimal,
@@ -28,6 +29,7 @@ const VAZIO: DadosAnimal = {
   nascimento: '',
   maeId: '',
   paiId: '',
+  paiSemenId: '',
   leite: '',
 }
 
@@ -44,22 +46,43 @@ export function FormAnimal() {
   const fazendaId = sessao.fazendaAtiva!.id
   const isMaster = sessao.perfil.isMaster
   const navegar = useNavigate()
+  // Parto: /rebanho/novo?mae=<id> já vem com a mãe escolhida.
+  const [params] = useSearchParams()
+  const maeDoParto = editando ? null : params.get('mae')
 
   const [dados, setDados] = useState<DadosAnimal>(VAZIO)
   const [rebanho, setRebanho] = useState<Animal[]>([])
   const [racas, setRacas] = useState<Opcao[]>([])
   const [donos, setDonos] = useState<Opcao[]>([])
+  const [semens, setSemens] = useState<Semen[]>([])
+  const [sugestao, setSugestao] = useState<string | null>(null)
   const [original, setOriginal] = useState<Animal | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([listarAnimais(fazendaId), listarRacas(), listarProprietarios()])
-      .then(([animais, r, p]) => {
+    Promise.all([listarAnimais(fazendaId), listarRacas(), listarProprietarios(), listarSemen(fazendaId)])
+      .then(async ([animais, r, p, s]) => {
         setRebanho(animais)
         setRacas(r)
         setDonos(p)
+        setSemens(s)
+        const maeParto = maeDoParto
+          ? animais.find((a) => a.id === maeDoParto && a.sexo === 'femea')
+          : undefined
+        if (maeParto) {
+          const semenId = await semenDaUltimaInseminacao(maeParto.id)
+          setSugestao(semenId)
+          setDados((d) => ({
+            ...d,
+            maeId: maeParto.id,
+            proprietarioId: maeParto.proprietario?.id ?? '',
+            racaId: maeParto.raca?.id ?? '',
+            nascimento: hojeISO(),
+            paiSemenId: semenId ?? '',
+          }))
+        }
         const atual = id ? animais.find((a) => a.id === id) : undefined
         if (atual) {
           setOriginal(atual)
@@ -72,13 +95,14 @@ export function FormAnimal() {
             nascimento: atual.nascimento ?? '',
             maeId: atual.maeId ?? '',
             paiId: atual.paiId ?? '',
+            paiSemenId: atual.paiSemen?.id ?? '',
             leite: atual.leite === null ? '' : String(atual.leite).replace('.', ','),
           })
         }
       })
       .catch(() => setErro('Não foi possível carregar os dados.'))
       .finally(() => setCarregando(false))
-  }, [fazendaId, id])
+  }, [fazendaId, id, maeDoParto])
 
   // Possíveis pais: animais ativos do sexo certo (e nunca o próprio animal).
   const maes = useMemo(() => candidatos(rebanho, 'femea', id, dados.maeId), [rebanho, id, dados.maeId])
@@ -126,12 +150,14 @@ export function FormAnimal() {
         {editando ? 'Voltar à ficha' : 'Rebanho'}
       </Link>
       <h1 className="mt-3 text-2xl font-bold tracking-tight">
-        {editando ? 'Editar animal' : 'Cadastrar animal'}
+        {editando ? 'Editar animal' : maeDoParto ? 'Registrar parto' : 'Cadastrar animal'}
       </h1>
       <p className="text-muted-foreground mt-1 text-sm">
         {editando
           ? `Código ${formatarCodigo(original!.codigo)} (não muda).`
-          : 'O Código do Animal é criado automaticamente ao salvar.'}
+          : maeDoParto
+            ? 'Cadastre o bezerro. O parto entra no histórico da mãe e ela volta a "Vazia".'
+            : 'O Código do Animal é criado automaticamente ao salvar.'}
       </p>
 
       <form onSubmit={salvar} className="mt-6 space-y-5" noValidate>
@@ -206,14 +232,46 @@ export function FormAnimal() {
               ))}
             </Select>
           </Campo>
-          <Campo id="pai" rotulo="Pai" dica="Sêmen entra na Etapa 7B.">
-            <Select id="pai" value={dados.paiId} onChange={(e) => mudar('paiId', e.target.value)}>
+          <Campo
+            id="pai"
+            rotulo="Pai"
+            dica={
+              sugestao && dados.paiSemenId === sugestao
+                ? 'Sugerido pelo sêmen da última inseminação da mãe.'
+                : undefined
+            }
+          >
+            <Select
+              id="pai"
+              value={dados.paiSemenId ? `s:${dados.paiSemenId}` : dados.paiId ? `a:${dados.paiId}` : ''}
+              onChange={(e) => {
+                const [tipo, valor = ''] = e.target.value.split(':')
+                setDados((d) => ({
+                  ...d,
+                  paiId: tipo === 'a' ? valor : '',
+                  paiSemenId: tipo === 's' ? valor : '',
+                }))
+              }}
+            >
               <option value="">Desconhecido</option>
-              {pais.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {formatarCodigo(a.codigo)} — {rotuloAnimal(a)}
-                </option>
-              ))}
+              {pais.length > 0 && (
+                <optgroup label="Touros da fazenda">
+                  {pais.map((a) => (
+                    <option key={a.id} value={`a:${a.id}`}>
+                      {formatarCodigo(a.codigo)} — {rotuloAnimal(a)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {semens.length > 0 && (
+                <optgroup label="Sêmen">
+                  {semens.map((s) => (
+                    <option key={s.id} value={`s:${s.id}`}>
+                      {s.codigo} — {s.touro}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </Select>
           </Campo>
           <Campo
@@ -256,11 +314,27 @@ export function FormAnimal() {
 
         <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={salvando}>
           <Save aria-hidden />
-          {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Cadastrar animal'}
+          {salvando
+            ? 'Salvando…'
+            : editando
+              ? 'Salvar alterações'
+              : maeDoParto
+                ? 'Registrar parto'
+                : 'Cadastrar animal'}
         </Button>
       </form>
     </section>
   )
+}
+
+/** Sêmen usado na inseminação mais recente da fêmea (para sugerir o pai). */
+async function semenDaUltimaInseminacao(maeId: string): Promise<string | null> {
+  try {
+    const eventos = await listarEventos(maeId)
+    return eventos.find((e) => e.tipo === 'inseminacao')?.semen?.id ?? null
+  } catch {
+    return null
+  }
 }
 
 function candidatos(rebanho: Animal[], sexo: 'femea' | 'macho', proprio: string | undefined, atual: string) {

@@ -9,7 +9,15 @@ vi.mock('@/lib/rebanho', async (original) => {
   return { ...real, listarAnimais: vi.fn() }
 })
 
-const base = { raca: null, proprietario: null, nascimento: null, leite: null, maeId: null, paiId: null }
+const base = {
+  raca: null,
+  proprietario: null,
+  nascimento: null,
+  leite: null,
+  maeId: null,
+  paiId: null,
+  paiSemen: null,
+}
 const ANIMAIS: rebanho.Animal[] = [
   {
     ...base,

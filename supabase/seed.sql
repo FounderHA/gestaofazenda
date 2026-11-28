@@ -62,3 +62,25 @@ insert into public.animals (id, farm_id, code, marking_number, name, owner_id, b
 values ('30000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000001', 'NGVMH0N', '107', 'Bezerrinha',
         (select id from public.owners where name = 'Luciano'), (select id from public.breeds where name = 'Girolando'),
         'femea', '2026-09-01', '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004');
+
+-- Sêmen e eventos de reprodução de exemplo (datas relativas a hoje).
+insert into public.semen (id, farm_id, code, bull_name, bull_registry, breed_id, supplier, purchase_date, doses_purchased) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'GIR-2210', 'Radar da Cachoeira', 'RG 12345',
+   (select id from public.breeds where name = 'Gir'), 'Central Genética', current_date - 120, 10),
+  ('40000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'HOL-0815', 'Supremo', null,
+   (select id from public.breeds where name = 'Holandesa'), 'Central Genética', current_date - 60, 5);
+
+-- Estrela: inseminada há 270 dias e prenha → parto previsto em ~13 dias.
+insert into public.animal_events (farm_id, animal_id, kind, occurred_on, semen_id, inseminator) values
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002', 'inseminacao', current_date - 270,
+   '40000000-0000-0000-0000-000000000002', 'João');
+insert into public.animal_events (farm_id, animal_id, kind, occurred_on, pregnant) values
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002', 'diagnostico', current_date - 230, true);
+-- Pintada: inseminada há 20 dias.
+insert into public.animal_events (farm_id, animal_id, kind, occurred_on, semen_id, inseminator) values
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000003', 'inseminacao', current_date - 20,
+   '40000000-0000-0000-0000-000000000001', 'João');
+-- Observação no Trovão.
+insert into public.animal_events (farm_id, animal_id, kind, occurred_on, notes) values
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004', 'observacao', current_date - 3,
+   'Casco da pata traseira esquerda precisa de atenção.');

@@ -1,17 +1,19 @@
-import { CircleCheck, ClipboardList, Milk, Package } from 'lucide-react'
+import { Baby, CircleCheck, Milk, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
+import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Secao } from '@/components/ui/secao'
-import { listarAnimais, type Animal } from '@/lib/rebanho'
+import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
+import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
 /*
- * Dashboard. Rebanho e reprodução já usam dados reais (Etapa 7A); atividades,
- * estoque e partos entram nas etapas desses módulos (painel completo: Etapa 11).
+ * Dashboard. Rebanho, reprodução e partos já usam dados reais (Etapa 7); atividades
+ * e estoque entram nas etapas desses módulos (painel completo: Etapa 11).
  */
 
 const ESTADOS_REPRODUTIVOS = [
@@ -30,11 +32,15 @@ export function Dashboard() {
   const sessao = useSessaoLogada()
   const fazendaId = sessao.fazendaAtiva!.id
   const [animais, setAnimais] = useState<Animal[]>([])
+  const [partos, setPartos] = useState<PartoPrevisto[]>([])
 
   useEffect(() => {
     let ativo = true
     listarAnimais(fazendaId)
       .then((a) => ativo && setAnimais(a))
+      .catch(() => undefined)
+    proximosPartos(fazendaId, 30)
+      .then((p) => ativo && setPartos(p))
       .catch(() => undefined)
     return () => {
       ativo = false
@@ -84,8 +90,33 @@ export function Dashboard() {
         </Secao>
       </div>
 
-      <Secao titulo="Próximos partos (30 dias)" total={0}>
-        <EstadoVazio icone={ClipboardList} texto="Nenhum parto previsto." />
+      <Secao titulo="Próximos partos (30 dias)" total={partos.length}>
+        {partos.length === 0 ? (
+          <EstadoVazio icone={Baby} texto="Nenhum parto previsto." />
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {partos.map((p) => {
+              const animal = animais.find((a) => a.id === p.animalId)
+              if (!animal) return null
+              const dias = diasAte(p.previsao)
+              return (
+                <li key={p.animalId}>
+                  <p className="text-muted-foreground mb-1 text-xs font-medium">
+                    {dataBR(p.previsao)} ·{' '}
+                    {dias < 0
+                      ? 'atrasado'
+                      : dias === 0
+                        ? 'hoje'
+                        : dias === 1
+                          ? 'amanhã'
+                          : 'em ' + dias + ' dias'}
+                  </p>
+                  <CartaoAnimal animal={animal} />
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </Secao>
     </div>
   )
