@@ -6,6 +6,9 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+-- Só olha eventos criados por este teste (o banco pode ter outros).
+create temp table antes as select coalesce(max(id), 0) as id from public.app_events;
+grant select on antes to anon;
 select plan(7);
 
 -- Anônimo (ainda não logado) consegue registrar a falha.
@@ -26,17 +29,17 @@ select lives_ok(
 set local role postgres;
 
 select is(
-  (select details ->> 'email' from public.app_events where event_type = 'login_falhou'),
+  (select details ->> 'email' from public.app_events where event_type = 'login_falhou' and id > (select id from antes)),
   'fulano@teste.local',
   'O e-mail é gravado em minúsculas e sem espaços'
 );
 select is(
-  (select user_id from public.app_events where event_type = 'login_falhou'),
+  (select user_id from public.app_events where event_type = 'login_falhou' and id > (select id from antes)),
   null,
   'A falha não tem usuário'
 );
 select is(
-  (select count(*) from public.app_events where event_type = 'login_falhou'),
+  (select count(*) from public.app_events where event_type = 'login_falhou' and id > (select id from antes)),
   1::bigint,
   'E-mail vazio não é gravado'
 );
@@ -47,7 +50,8 @@ select public.log_failed_login('repetido@teste.local') from generate_series(1, 8
 set local role postgres;
 select is(
   (select count(*) from public.app_events
-    where event_type = 'login_falhou' and details ->> 'email' = 'repetido@teste.local'),
+    where event_type = 'login_falhou' and details ->> 'email' = 'repetido@teste.local'
+      and id > (select id from antes)),
   5::bigint,
   'No máximo 5 tentativas por e-mail são gravadas por minuto'
 );

@@ -259,7 +259,8 @@ select is(
   'A tentativa do Admin da A de mudar a Fazenda B não teve efeito'
 );
 select is(
-  (select count(*) from public.app_events where event_type = 'logout'),
+  (select count(*) from public.app_events
+    where event_type = 'logout' and user_id = '00000000-0000-0000-0000-0000000000a3'),
   1::bigint,
   'O evento do Operador foi gravado'
 );
