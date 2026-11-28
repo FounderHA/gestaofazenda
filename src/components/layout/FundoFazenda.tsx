@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import banner800 from '@/assets/banner-fazenda-800.webp'
-import banner1600 from '@/assets/banner-fazenda-1600.webp'
+import fundo900 from '@/assets/login-fazenda-900.webp'
+import fundo1672 from '@/assets/login-fazenda-1672.webp'
 import { Logo } from '@/components/layout/Logo'
 
 /**
@@ -11,14 +11,14 @@ export function FundoFazenda({ children }: { children: ReactNode }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-10">
       <img
-        src={banner800}
-        srcSet={`${banner800} 800w, ${banner1600} 1600w`}
+        src={fundo900}
+        srcSet={`${fundo900} 900w, ${fundo1672} 1672w`}
         sizes="100vw"
         alt=""
         decoding="async"
-        className="absolute inset-0 -z-10 size-full object-cover object-[30%_60%]"
+        className="absolute inset-0 -z-10 size-full object-cover object-[45%_center]"
       />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-black/55" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
 
       <div className="mb-6 flex items-center gap-3 text-white drop-shadow">
         <Logo className="size-11 text-white [&_g]:text-black" />
