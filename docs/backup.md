@@ -31,7 +31,8 @@ Todo dia às **03:30** (Brasília) o GitHub Actions:
 | `weekly/`   | domingos | 90 dias      |
 | `monthly/`  | dia 1º   | 365 dias     |
 
-A trava impede apagar os arquivos antes do prazo, mesmo com a chave do GitHub.
+A trava (Object Lock, modo **compliance**) impede apagar os arquivos antes do
+prazo — mesmo com a chave do GitHub, mesmo pelo dono da conta.
 As regras de ciclo de vida do bucket apagam cada arquivo depois do prazo.
 
 Se algum passo falhar, o GitHub envia **e-mail** ao dono do repositório.

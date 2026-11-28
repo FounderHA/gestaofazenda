@@ -5,7 +5,8 @@
 #   2. copia contas (auth) e dados do app (public), além da estrutura e papéis;
 #   3. TESTA a cópia: restaura num Supabase temporário e confere tabela a tabela;
 #   4. criptografa com a chave pública (age) — só a chave privada do dono abre;
-#   5. envia ao Backblaze B2 com trava contra exclusão (Object Lock):
+#   5. envia ao Backblaze B2 com trava contra exclusão (Object Lock, modo
+#      compliance: ninguém apaga antes do prazo, nem com a chave do GitHub):
 #        daily/   todo dia      → guardado 30 dias
 #        weekly/  aos domingos  → guardado 90 dias
 #        monthly/ no dia 1º     → guardado 365 dias
@@ -93,7 +94,7 @@ jobs:
             local pasta="$1" dias="$2"
             local ate=$(( ($(date -u +%s) + dias * 86400) * 1000 ))
             b2 file upload --no-progress --quiet \
-              --file-retention-mode governance --retain-until "$ate" \
+              --file-retention-mode compliance --retain-until "$ate" \
               "$B2_BUCKET" "$NOME" "$pasta/$NOME"
             echo "Enviado: $pasta/$NOME (travado por $dias dias)"
           }

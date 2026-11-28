@@ -34,6 +34,8 @@ O Supabase Free não tem backup automático e pausa projetos inativos.
 - **Teste de restauração automático a cada backup**: o workflow restaura a
   cópia num Supabase temporário e confere tabela a tabela antes de enviar.
 - Criptografia com **age** (chave pública no GitHub, privada só com o dono).
-- B2 com **Object Lock** (modo governance) além das regras de ciclo de vida.
+- B2 com **Object Lock** em modo **compliance** (a chave do B2 restrita ao bucket
+  ainda traz bypassGovernance, então o modo governance não protegeria) além das
+  regras de ciclo de vida.
 - Storage (fotos) fica para a Etapa 7, quando existir.
 - Procedimentos: [`docs/backup.md`](../backup.md).
