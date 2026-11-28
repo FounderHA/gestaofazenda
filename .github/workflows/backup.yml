@@ -75,6 +75,12 @@ jobs:
       - name: Testa a restauração (Supabase temporário)
         run: |
           rm -f supabase/.temp/project-ref supabase/.temp/pooler-url supabase/.temp/*-version
+          # O login (GoTrue) do teste precisa ser da mesma versão do oficial, senão
+          # as tabelas de contas têm colunas diferentes e a restauração não encaixa.
+          set -a; . ./.env.production; set +a
+          VERSAO=$(curl -fsS -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" "$VITE_SUPABASE_URL/auth/v1/health" | jq -r .version)
+          echo "Login do oficial: $VERSAO"
+          echo -n "$VERSAO" > supabase/.temp/gotrue-version
           npm run db:iniciar
           bash scripts/backup/restaurar.sh backup
           npm run db:parar
