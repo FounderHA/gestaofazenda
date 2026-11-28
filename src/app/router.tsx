@@ -9,6 +9,7 @@ import { EscolherFazenda } from '@/pages/EscolherFazenda'
 import { FazendasMaster } from '@/pages/master/FazendasMaster'
 import { PainelMaster } from '@/pages/master/PainelMaster'
 import { ProprietariosMaster } from '@/pages/master/ProprietariosMaster'
+import { SemenMaster } from '@/pages/master/SemenMaster'
 import { UsuariosMaster } from '@/pages/master/UsuariosMaster'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
 import { FichaAnimal } from '@/pages/rebanho/FichaAnimal'
@@ -76,6 +77,7 @@ export const rotas = [
           { path: 'usuarios', element: <UsuariosMaster /> },
           { path: 'fazendas', element: <FazendasMaster /> },
           { path: 'proprietarios', element: <ProprietariosMaster /> },
+          { path: 'semen', element: <SemenMaster /> },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },

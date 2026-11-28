@@ -40,10 +40,12 @@ export interface Animal {
   leite: number | null
   maeId: string | null
   paiId: string | null
+  /** Pai por inseminação (sêmen), quando não é um touro da fazenda. */
+  paiSemen: { id: string; codigo: string; touro: string } | null
 }
 
 const CAMPOS =
-  'id, code, marking_number, name, sex, birth_date, status, repro_status, milk_avg_l, mother_id, father_id, breeds(id, name), owners(id, name)'
+  'id, code, marking_number, name, sex, birth_date, status, repro_status, milk_avg_l, mother_id, father_id, father_semen_id, breeds(id, name), owners(id, name), semen(id, code, bull_name)'
 
 type Linha = {
   id: string
@@ -59,6 +61,7 @@ type Linha = {
   father_id: string | null
   breeds: { id: string; name: string } | null
   owners: { id: string; name: string } | null
+  semen: { id: string; code: string; bull_name: string } | null
 }
 
 function paraAnimal(l: Linha): Animal {
@@ -76,6 +79,7 @@ function paraAnimal(l: Linha): Animal {
     leite: l.milk_avg_l === null ? null : Number(l.milk_avg_l),
     maeId: l.mother_id,
     paiId: l.father_id,
+    paiSemen: l.semen ? { id: l.semen.id, codigo: l.semen.code, touro: l.semen.bull_name } : null,
   }
 }
 
@@ -129,6 +133,7 @@ export interface DadosAnimal {
   nascimento: string
   maeId: string
   paiId: string
+  paiSemenId: string
   leite: string
 }
 
@@ -143,6 +148,7 @@ function paraBanco(d: DadosAnimal) {
     birth_date: vazio(d.nascimento),
     mother_id: vazio(d.maeId),
     father_id: vazio(d.paiId),
+    father_semen_id: vazio(d.paiSemenId),
     milk_avg_l: d.sexo === 'femea' && d.leite.trim() !== '' ? Number(d.leite.replace(',', '.')) : null,
   }
 }
@@ -151,7 +157,7 @@ function traduzirErro(erro: { code?: string; message?: string }): Error {
   const msg = erro.message ?? ''
   if (erro.code === '23505' && /marcacao/.test(msg))
     return new Error('Já existe um animal com este número de marcação nesta fazenda.')
-  if (/mãe|pai/i.test(msg)) return new Error(msg)
+  if (/mãe|pai|sêmen/i.test(msg)) return new Error(msg)
   if (erro.code === '42501') return new Error('Você não tem permissão para alterar animais.')
   if (/birth_date/.test(msg)) return new Error('A data de nascimento não pode ser no futuro.')
   return new Error('Não foi possível salvar o animal. Tente de novo.')
@@ -184,6 +190,7 @@ export function idade(nascimento: string | null, hoje = new Date()): string | nu
   if (hoje.getDate() < d) meses--
   if (meses < 1) {
     const dias = Math.max(0, Math.floor((hoje.getTime() - new Date(a, m - 1, d).getTime()) / 86400000))
+    if (dias === 0) return 'recém-nascido'
     return dias === 1 ? '1 dia' : `${dias} dias`
   }
   const anos = Math.floor(meses / 12)

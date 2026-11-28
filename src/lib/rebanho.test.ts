@@ -25,3 +25,7 @@ describe('formatação', () => {
     expect(rotuloAnimal({ nome: null, marcacao: null })).toBe('Sem nome')
   })
 })
+
+describe('idade de recém-nascido', () => {
+  it('no dia do nascimento', () => expect(idade('2026-11-28', new Date(2026, 10, 28))).toBe('recém-nascido'))
+})
