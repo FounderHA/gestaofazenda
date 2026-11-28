@@ -36,3 +36,12 @@ export function ExigePapel({ papeis, children }: { papeis: Papel[]; children: Re
   }
   return children
 }
+
+/** Área exclusiva do Master. */
+export function ExigeMaster({ children }: { children: ReactNode }) {
+  const sessao = useSessao()
+  if (sessao.estado !== 'logado' || !sessao.perfil.isMaster) {
+    return <EstadoVazio icone={ShieldOff} texto="Você não tem permissão para ver esta tela." />
+  }
+  return children
+}

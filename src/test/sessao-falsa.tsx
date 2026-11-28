@@ -27,6 +27,7 @@ export function sessaoLogada(
     fazendas: [FAZENDA_A],
     fazendaAtiva: FAZENDA_A,
     escolherFazenda: vi.fn(),
+    recarregar: vi.fn(),
     sair: vi.fn().mockResolvedValue(undefined),
     ...mudancas,
   }

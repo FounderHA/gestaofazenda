@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "icones": "pwa-assets-generator",
-    "db:iniciar": "supabase start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
+    "db:iniciar": "supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,mailpit,postgres-meta,supavisor",
     "db:parar": "supabase stop",
     "db:resetar": "supabase db reset",
     "db:testar": "supabase test db",

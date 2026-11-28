@@ -1,16 +1,18 @@
-# Envia as migrações novas ao banco oficial (Supabase) depois do merge na main.
-# Só roda quando algo em supabase/migrations muda, ou manualmente (aba Actions).
+# Envia ao Supabase oficial, depois do merge na main:
+#   1. as migrações novas do banco;
+#   2. as Edge Functions (supabase/functions).
+# Só roda quando algo nessas pastas muda, ou manualmente (aba Actions).
 # Segredos no ambiente "producao" do GitHub:
 #   - SUPABASE_ACCESS_TOKEN (secret): token pessoal criado no painel do Supabase
 #   - SUPABASE_PROJECT_REF  (variável): ID do projeto GestãoFazenda
 #   - SUPABASE_POOLER_URL   (variável): endereço IPv4 do banco (pooler), sem senha.
 #     Os servidores do GitHub não têm IPv6, e o token não lê a config do pooler.
-name: Deploy do banco
+name: Deploy do Supabase
 
 on:
   push:
     branches: [main]
-    paths: ['supabase/migrations/**']
+    paths: ['supabase/migrations/**', 'supabase/functions/**', 'supabase/config.jsonc']
   workflow_dispatch:
 
 # Nunca dois envios ao mesmo tempo; o segundo espera o primeiro.
@@ -23,7 +25,7 @@ permissions:
 
 jobs:
   migrar:
-    name: Aplicar migrações em produção
+    name: Migrações e funções em produção
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: producao
@@ -47,3 +49,5 @@ jobs:
         run: npx supabase migration list --remote
       - name: Aplica as migrações
         run: npx supabase db push --remote --yes
+      - name: Publica as Edge Functions
+        run: npx supabase functions deploy --use-api --remote="$SUPABASE_PROJECT_REF" --yes

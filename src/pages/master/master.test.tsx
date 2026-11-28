@@ -1,0 +1,99 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as admin from '@/lib/admin'
+import { PERFIL, renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
+
+vi.mock('@/lib/admin', async (original) => {
+  const real = await original<typeof import('@/lib/admin')>()
+  return {
+    ...real,
+    listarUsuarios: vi.fn(),
+    listarFazendas: vi.fn(),
+    criarConta: vi.fn(),
+    vincular: vi.fn(),
+    criarFazenda: vi.fn(),
+  }
+})
+
+const master = () => sessaoLogada({ perfil: { ...PERFIL, isMaster: true } })
+
+beforeEach(() => {
+  vi.mocked(admin.listarFazendas).mockResolvedValue([{ id: 'f1', nome: 'Fazenda Boa Vista', pessoas: 1 }])
+  vi.mocked(admin.listarUsuarios).mockResolvedValue([
+    {
+      id: 'u2',
+      nome: 'Bruno Lima',
+      email: 'bruno@teste.local',
+      isMaster: false,
+      vinculos: [{ id: 'v1', fazendaId: 'f1', fazendaNome: 'Fazenda Boa Vista', papel: 'operator' }],
+    },
+  ])
+})
+
+describe('painel do Master', () => {
+  it('aparece em Configurações só para o Master', () => {
+    renderizarApp(master(), '/configuracoes')
+    expect(screen.getByRole('link', { name: /Painel do Master/ })).toHaveAttribute('href', '/master')
+  })
+
+  it('não aparece para quem não é Master, e a rota fica bloqueada', () => {
+    renderizarApp(sessaoLogada(), '/configuracoes')
+    expect(screen.queryByRole('link', { name: /Painel do Master/ })).not.toBeInTheDocument()
+  })
+
+  it('bloqueia o acesso direto de quem não é Master', () => {
+    renderizarApp(sessaoLogada(), '/master/usuarios')
+    expect(screen.getByText('Você não tem permissão para ver esta tela.')).toBeInTheDocument()
+    expect(admin.listarUsuarios).not.toHaveBeenCalled()
+  })
+
+  it('lista as pessoas com seus acessos', async () => {
+    renderizarApp(master(), '/master')
+    expect(await screen.findByText('Bruno Lima')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Papel em Fazenda Boa Vista' })).toHaveValue('operator')
+  })
+
+  it('cria uma conta já com acesso à fazenda e mostra os dados para repassar', async () => {
+    vi.mocked(admin.criarConta).mockResolvedValue({ id: 'novo' })
+    vi.mocked(admin.vincular).mockResolvedValue(undefined)
+    const sessao = master()
+    renderizarApp(sessao, '/master/usuarios')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nova conta' }))
+    await user.type(screen.getByLabelText('Nome'), 'Carla Dias')
+    await user.type(screen.getByLabelText('E-mail'), 'Carla@Teste.local')
+    const senha = (screen.getByLabelText('Senha inicial') as HTMLInputElement).value
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(admin.criarConta).toHaveBeenCalledWith({ nome: 'Carla Dias', email: 'Carla@Teste.local', senha })
+    expect(admin.vincular).toHaveBeenCalledWith('novo', 'f1', 'operator')
+    expect(await screen.findByText('carla@teste.local')).toBeInTheDocument()
+    expect(screen.getByText(senha)).toBeInTheDocument()
+    expect(sessao.recarregar).toHaveBeenCalled()
+  })
+
+  it('mostra o erro devolvido pelo servidor', async () => {
+    vi.mocked(admin.criarConta).mockRejectedValue(new Error('Já existe uma conta com este e-mail.'))
+    renderizarApp(master(), '/master/usuarios')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nova conta' }))
+    await user.type(screen.getByLabelText('Nome'), 'Bruno Lima')
+    await user.type(screen.getByLabelText('E-mail'), 'bruno@teste.local')
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Já existe uma conta com este e-mail.')
+  })
+})
+
+describe('gerarSenha', () => {
+  it('gera senhas com letras e números, sem caracteres confusos', () => {
+    for (let i = 0; i < 200; i++) {
+      const s = admin.gerarSenha()
+      expect(s).toHaveLength(10)
+      expect(s).toMatch(/[a-z]/)
+      expect(s).toMatch(/\d/)
+      expect(s).not.toMatch(/[01ilo]/)
+    }
+  })
+})

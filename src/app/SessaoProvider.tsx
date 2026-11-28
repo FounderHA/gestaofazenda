@@ -98,6 +98,8 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<User | null | undefined>(undefined)
   const [dados, setDados] = useState<Dados | null>(null)
   const [fazendaId, setFazendaId] = useState<string | null>(lerFazendaSalva)
+  // Muda para forçar nova leitura de perfil/fazendas (ex.: Master criou uma fazenda).
+  const [versao, setVersao] = useState(0)
   // Evita gravar no perfil as preferências que acabaram de vir dele.
   const prefsDoPerfil = useRef<string | null>(null)
 
@@ -128,7 +130,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelado = true
     }
-  }, [usuario, atualizar])
+  }, [usuario, atualizar, versao])
 
   // Preferências mudadas no aparelho passam a acompanhar a conta.
   useEffect(() => {
@@ -161,6 +163,8 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }, [])
 
+  const recarregar = useCallback(() => setVersao((v) => v + 1), [])
+
   const escolherFazenda = useCallback((id: string) => {
     salvarFazenda(id)
     setFazendaId(id)
@@ -176,8 +180,16 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     // Com uma fazenda só, ela é escolhida automaticamente.
     const fazendaAtiva =
       fazendas.find((f) => f.id === fazendaId) ?? (fazendas.length === 1 ? fazendas[0] : null)
-    return { estado: 'logado', perfil: dados.perfil, fazendas, fazendaAtiva, escolherFazenda, sair }
-  }, [usuario, dados, fazendaId, entrar, escolherFazenda, sair])
+    return {
+      estado: 'logado',
+      perfil: dados.perfil,
+      fazendas,
+      fazendaAtiva,
+      escolherFazenda,
+      recarregar,
+      sair,
+    }
+  }, [usuario, dados, fazendaId, entrar, escolherFazenda, recarregar, sair])
 
   return <SessaoContexto.Provider value={sessao}>{children}</SessaoContexto.Provider>
 }

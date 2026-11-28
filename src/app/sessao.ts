@@ -35,6 +35,8 @@ export type Sessao =
       /** Fazenda escolhida (null = ainda precisa escolher). */
       fazendaAtiva: FazendaAcesso | null
       escolherFazenda: (id: string) => void
+      /** Relê perfil e fazendas (depois de mudanças feitas pelo Master). */
+      recarregar: () => void
       sair: () => Promise<void>
     }
 
