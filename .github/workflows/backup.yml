@@ -65,9 +65,11 @@ jobs:
       - name: Copia o banco
         run: |
           mkdir -p backup
-          npx supabase db dump --remote --yes --role-only -f backup/roles.sql
-          npx supabase db dump --remote --yes -f backup/schema.sql
-          npx supabase db dump --remote --yes --data-only --use-copy --schema auth,public -f backup/data.sql
+          # Tenta de novo se o download da imagem do pg_dump falhar (limite do servidor).
+          tentar() { for i in 1 2 3; do "$@" && return 0; echo "Falhou (tentativa $i), tentando de novo…"; sleep $((60 * i)); done; return 1; }
+          tentar npx supabase db dump --remote --yes --role-only -f backup/roles.sql
+          tentar npx supabase db dump --remote --yes -f backup/schema.sql
+          tentar npx supabase db dump --remote --yes --data-only --use-copy --schema auth,public -f backup/data.sql
           git rev-parse HEAD > backup/versao-do-codigo.txt
           ls -la backup
           grep -q '^COPY "auth"."users"' backup/data.sql || { echo "Cópia sem as contas de login."; exit 1; }
@@ -81,7 +83,7 @@ jobs:
           VERSAO=$(curl -fsS -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" "$VITE_SUPABASE_URL/auth/v1/health" | jq -r .version)
           echo "Login do oficial: $VERSAO"
           echo -n "$VERSAO" > supabase/.temp/gotrue-version
-          npm run db:iniciar
+          bash scripts/supabase-iniciar.sh
           bash scripts/backup/restaurar.sh backup
           npm run db:parar
 
