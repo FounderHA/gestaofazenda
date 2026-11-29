@@ -3,6 +3,7 @@ import { ArrowLeftRight, ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun }
 import { Link } from 'react-router'
 import { usePreferencias } from '@/app/PreferenciasProvider'
 import { useSessaoLogada } from '@/app/sessao'
+import { DiasOrdenha } from '@/components/configuracoes/DiasOrdenha'
 import { Button } from '@/components/ui/button'
 import type { Fonte, Tema } from '@/lib/preferencias'
 import { cn } from '@/lib/utils'
@@ -72,6 +73,10 @@ export function Configuracoes() {
           </span>
           <ChevronRight className="text-muted-foreground size-5" aria-hidden />
         </Link>
+      )}
+
+      {fazendaAtiva && fazendaAtiva.papel !== 'operator' && (
+        <DiasOrdenha fazendaId={fazendaAtiva.id} fazendaNome={fazendaAtiva.nome} />
       )}
 
       <fieldset className="mt-8">
