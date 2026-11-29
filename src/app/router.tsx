@@ -2,6 +2,9 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { ExigeMaster, ExigePapel, Protegida } from '@/app/Protegida'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PaginaEmConstrucao } from '@/components/layout/PaginaEmConstrucao'
+import { Atividades } from '@/pages/atividades/Atividades'
+import { DetalheAtividade } from '@/pages/atividades/DetalheAtividade'
+import { FormAtividade } from '@/pages/atividades/FormAtividade'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
@@ -53,7 +56,17 @@ export const rotas = [
           </ExigePapel>
         ),
       },
-      { path: 'atividades', element: <PaginaEmConstrucao titulo="Atividades" etapa="Etapa 8" /> },
+      { path: 'atividades', element: <Atividades /> },
+      { path: 'atividades/nova', element: <FormAtividade /> },
+      { path: 'atividades/:id', element: <DetalheAtividade /> },
+      {
+        path: 'atividades/:id/editar',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormAtividade />
+          </ExigePapel>
+        ),
+      },
       { path: 'leite', element: <PaginaEmConstrucao titulo="Leite" etapa="Etapa 10" /> },
       { path: 'estoque', element: <PaginaEmConstrucao titulo="Estoque" etapa="Etapa 9" /> },
       {
