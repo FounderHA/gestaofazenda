@@ -1,11 +1,29 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Versão desta build: o commit publicado (Cloudflare Pages) ou a data/hora.
+const VERSAO = (process.env.CF_PAGES_COMMIT_SHA ?? new Date().toISOString().replace(/[-:T.Z]/g, '')).slice(
+  0,
+  12,
+)
+
+/** Gera dist/versao.json, que o app consulta para saber se há versão nova. */
+function arquivoDeVersao(): Plugin {
+  return {
+    name: 'arquivo-de-versao',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ versao: VERSAO }) })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __VERSAO__: JSON.stringify(VERSAO) },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -14,6 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    arquivoDeVersao(),
     VitePWA({
       registerType: 'autoUpdate',
       // O registro é feito em src/app/atualizacao.ts (procura versão nova e recarrega).
@@ -44,6 +63,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        clientsClaim: true,
+        skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
     }),

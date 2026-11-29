@@ -17,6 +17,11 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+# Versão publicada: consultada pelo app para se atualizar (nunca em cache).
+/versao.json
+  Cache-Control: no-store
 
 # Arquivos com hash no nome podem ficar em cache por 1 ano.
 /assets/*

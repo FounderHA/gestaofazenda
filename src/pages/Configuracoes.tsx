@@ -6,6 +6,7 @@ import { useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import type { Fonte, Tema } from '@/lib/preferencias'
 import { cn } from '@/lib/utils'
+import { VERSAO_APP } from '@/lib/versao'
 
 const TEMAS: { valor: Tema; rotulo: string; icone: typeof Sun }[] = [
   { valor: 'claro', rotulo: 'Claro', icone: Sun },
@@ -112,6 +113,7 @@ export function Configuracoes() {
       <p className="text-muted-foreground mt-8 text-sm">
         As preferências ficam salvas na sua conta e valem em qualquer aparelho em que você entrar.
       </p>
+      <p className="text-muted-foreground mt-6 text-xs">Versão do app: {VERSAO_APP}</p>
     </section>
   )
 }
