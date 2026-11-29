@@ -36,6 +36,6 @@ test-results/
 Thumbs.db
 
 # Backups abertos localmente (dados reais sem criptografia)
-backup/
+/backup/
 *.tar.gz
 *.tar.gz.age
