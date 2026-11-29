@@ -268,7 +268,7 @@ export async function proximosPartos(fazendaId: string, dias = 30): Promise<Part
   })
   const limite = new Date()
   limite.setDate(limite.getDate() + dias)
-  const limiteISO = limite.toISOString().slice(0, 10)
+  const limiteISO = `${limite.getFullYear()}-${String(limite.getMonth() + 1).padStart(2, '0')}-${String(limite.getDate()).padStart(2, '0')}`
   return prenhas
     .map((p) => ({ animalId: p.id, previsao: ultima.get(p.id) ?? '' }))
     .filter((p) => p.previsao && p.previsao <= limiteISO)

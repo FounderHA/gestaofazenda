@@ -1,7 +1,7 @@
-import { Baby, CircleCheck, Droplets, Milk, Package } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Baby, CircleCheck, Droplets, Hourglass, Milk, Package } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { useSessaoLogada } from '@/app/sessao'
+import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
@@ -17,9 +17,10 @@ import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
 /*
- * Dashboard. Rebanho, reprodução, partos, atividades e estoque já usam dados
- * reais (leite: estimativa nos dias de ordenha e montante do tanque). Painel
- * completo: Etapa 11.
+ * Dashboard (especificação §5): animais ativos, estados reprodutivos,
+ * atividades pendentes (e aguardando confirmação, para Admin), estoque em
+ * alerta, leite estimado × montante e partos previstos em 30 dias.
+ * Recarrega ao voltar para o app.
  */
 
 const ESTADOS_REPRODUTIVOS = [
@@ -34,57 +35,108 @@ const ESTADOS_REPRODUTIVOS = [
   { chave: 'vazia', ver: 'vazias', rotulo: 'Vazias', borda: 'border-alerta', texto: 'text-alerta' },
 ] as const
 
+interface Dados {
+  animais: Animal[]
+  partos: PartoPrevisto[]
+  atividades: Atividade[]
+  estoque: Item[]
+  diasOrdenha: number[]
+  montante: number
+}
+
+function valor<T>(x: PromiseSettledResult<T>, padrao: T): T {
+  return x.status === 'fulfilled' ? x.value : padrao
+}
+
 export function Dashboard() {
   const sessao = useSessaoLogada()
   const fazendaId = sessao.fazendaAtiva!.id
-  const [animais, setAnimais] = useState<Animal[]>([])
-  const [partos, setPartos] = useState<PartoPrevisto[]>([])
-  const [atividades, setAtividades] = useState<Atividade[]>([])
-  const [estoque, setEstoque] = useState<Item[]>([])
-  const [diasOrdenha, setDiasOrdenha] = useState<number[]>([0, 1, 2, 3, 4, 5, 6])
-  const [montante, setMontante] = useState(0)
+  const ehAdmin = papelAtual(sessao) !== 'operator'
+  const [dados, setDados] = useState<Dados | null>(null)
+  const [falhou, setFalhou] = useState(false)
 
-  useEffect(() => {
-    let ativo = true
-    listarAnimais(fazendaId)
-      .then((a) => ativo && setAnimais(a))
-      .catch(() => undefined)
-    proximosPartos(fazendaId, 30)
-      .then((p) => ativo && setPartos(p))
-      .catch(() => undefined)
-    listarAtividades(fazendaId)
-      .then((l) => ativo && setAtividades(ordenar(l.filter((a) => ABERTAS.includes(a.status)))))
-      .catch(() => undefined)
-    obterDiasOrdenha(fazendaId)
-      .then((d) => ativo && setDiasOrdenha(d))
-      .catch(() => undefined)
-    obterMontante(fazendaId)
-      .then((m) => ativo && setMontante(m))
-      .catch(() => undefined)
-    listarItens(fazendaId)
-      .then((l) => ativo && setEstoque(l.filter((i) => alerta(i) !== null)))
-      .catch(() => undefined)
-    return () => {
-      ativo = false
+  const carregar = useCallback(async () => {
+    const [animais, partos, atividades, itens, dias, montante] = await Promise.allSettled([
+      listarAnimais(fazendaId),
+      proximosPartos(fazendaId, 30),
+      listarAtividades(fazendaId),
+      listarItens(fazendaId),
+      obterDiasOrdenha(fazendaId),
+      obterMontante(fazendaId),
+    ])
+    const todos = [animais, partos, atividades, itens, dias, montante]
+    return {
+      falhou: todos.some((x) => x.status === 'rejected'),
+      dados: {
+        animais: valor(animais, []),
+        partos: valor(partos, []),
+        atividades: ordenar(valor(atividades, []).filter((a) => ABERTAS.includes(a.status))),
+        estoque: valor(itens, []).filter((i) => alerta(i) !== null),
+        diasOrdenha: valor(dias, [0, 1, 2, 3, 4, 5, 6]),
+        montante: valor(montante, 0),
+      },
     }
   }, [fazendaId])
 
+  useEffect(() => {
+    let ativo = true
+    const atualizar = () =>
+      carregar().then((r) => {
+        if (!ativo) return
+        setDados(r.dados)
+        setFalhou(r.falhou)
+      })
+    atualizar()
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') atualizar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      ativo = false
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [carregar])
+
+  const carregando = dados === null
+  const animais = dados?.animais ?? []
+  const partos = dados?.partos ?? []
+  const estoque = dados?.estoque ?? []
   const ativos = animais.filter((a) => a.situacao === 'na_fazenda')
-  const leite = Math.round(estimativa(animais, diasOrdenha))
   const porEstado = (estado: string) => ativos.filter((a) => a.estado === estado).length
+  const abertas = dados?.atividades ?? []
+  // Admin vê as que aguardam confirmação numa seção própria, acima.
+  const aguardando = ehAdmin ? abertas.filter((a) => a.status === 'aguardando') : []
+  const pendentes = ehAdmin ? abertas.filter((a) => a.status !== 'aguardando') : abertas
+  const numero = (n: number) => (carregando ? '—' : n)
 
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
 
+      {falhou && (
+        <p role="alert" className="bg-alerta-suave text-alerta mt-4 rounded-md px-3 py-2 text-sm font-medium">
+          Parte das informações não carregou. Confira a internet e abra o app de novo.
+        </p>
+      )}
+
       {/* Números principais */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        <CartaoNumero rotulo="Animais ativos" valor={ativos.length} icone={CabecaBoi} para="/rebanho" />
-        <CartaoNumero rotulo="Leite estimado hoje (L)" valor={leite} icone={Milk} para="/leite" />
+        <CartaoNumero
+          rotulo="Animais ativos"
+          valor={numero(ativos.length)}
+          icone={CabecaBoi}
+          para="/rebanho"
+        />
+        <CartaoNumero
+          rotulo="Leite estimado hoje (L)"
+          valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
+          icone={Milk}
+          para="/leite"
+        />
         <div className="col-span-2 md:col-span-1">
           <CartaoNumero
             rotulo="Leite no tanque (L)"
-            valor={Math.round(montante)}
+            valor={numero(Math.round(dados?.montante ?? 0))}
             icone={Droplets}
             para="/leite"
           />
@@ -103,20 +155,42 @@ export function Dashboard() {
                 borda,
               )}
             >
-              <span className={cn('text-3xl font-bold tabular-nums', texto)}>{porEstado(chave)}</span>
+              <span className={cn('text-3xl font-bold tabular-nums', texto)}>{numero(porEstado(chave))}</span>
               <span className="mt-1 text-sm font-medium">{rotulo}</span>
             </Link>
           ))}
         </div>
       </Secao>
 
+      {aguardando.length > 0 && (
+        <Secao
+          titulo="Aguardando sua confirmação"
+          total={aguardando.length}
+          linkPara="/atividades?ver=aguardando"
+        >
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {aguardando.slice(0, 4).map((a) => (
+              <li key={a.id}>
+                <CartaoAtividade atividade={a} />
+              </li>
+            ))}
+          </ul>
+        </Secao>
+      )}
+
       <div className="md:grid md:grid-cols-2 md:gap-6">
-        <Secao titulo="Atividades pendentes" total={atividades.length} linkPara="/atividades">
-          {atividades.length === 0 ? (
+        <Secao
+          titulo="Atividades pendentes"
+          total={carregando ? undefined : pendentes.length}
+          linkPara="/atividades"
+        >
+          {carregando ? (
+            <EstadoVazio icone={Hourglass} texto="Carregando…" />
+          ) : pendentes.length === 0 ? (
             <EstadoVazio icone={CircleCheck} texto="Nenhuma atividade pendente." />
           ) : (
             <ul className="grid grid-cols-1 gap-2">
-              {atividades.slice(0, 4).map((a) => (
+              {pendentes.slice(0, 4).map((a) => (
                 <li key={a.id}>
                   <CartaoAtividade atividade={a} />
                 </li>
@@ -125,9 +199,15 @@ export function Dashboard() {
           )}
         </Secao>
 
-        <Secao titulo="Estoque abaixo do mínimo" total={estoque.length} linkPara="/estoque?ver=alertas">
-          {estoque.length === 0 ? (
-            <EstadoVazio icone={Package} texto="Nenhum item precisa de reposição." />
+        <Secao
+          titulo="Estoque em alerta"
+          total={carregando ? undefined : estoque.length}
+          linkPara="/estoque?ver=alertas"
+        >
+          {carregando ? (
+            <EstadoVazio icone={Hourglass} texto="Carregando…" />
+          ) : estoque.length === 0 ? (
+            <EstadoVazio icone={Package} texto="Nenhum item abaixo do mínimo ou negativo." />
           ) : (
             <ul className="grid grid-cols-1 gap-2">
               {estoque.slice(0, 4).map((i) => (
@@ -140,8 +220,10 @@ export function Dashboard() {
         </Secao>
       </div>
 
-      <Secao titulo="Próximos partos (30 dias)" total={partos.length}>
-        {partos.length === 0 ? (
+      <Secao titulo="Próximos partos (30 dias)" total={carregando ? undefined : partos.length}>
+        {carregando ? (
+          <EstadoVazio icone={Hourglass} texto="Carregando…" />
+        ) : partos.length === 0 ? (
           <EstadoVazio icone={Baby} texto="Nenhum parto previsto." />
         ) : (
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -151,15 +233,20 @@ export function Dashboard() {
               const dias = diasAte(p.previsao)
               return (
                 <li key={p.animalId}>
-                  <p className="text-muted-foreground mb-1 text-xs font-medium">
+                  <p
+                    className={cn(
+                      'mb-1 text-xs font-medium',
+                      dias < 0 ? 'text-alerta' : 'text-muted-foreground',
+                    )}
+                  >
                     {dataBR(p.previsao)} ·{' '}
                     {dias < 0
-                      ? 'atrasado'
+                      ? `atrasado ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
                       : dias === 0
                         ? 'hoje'
                         : dias === 1
                           ? 'amanhã'
-                          : 'em ' + dias + ' dias'}
+                          : `em ${dias} dias`}
                   </p>
                   <CartaoAnimal animal={animal} />
                 </li>
