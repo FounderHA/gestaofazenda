@@ -29,6 +29,9 @@ export AWS_SECRET_ACCESS_KEY="$SUPABASE_S3_SECRET_ACCESS_KEY"
 export AWS_DEFAULT_REGION="${SUPABASE_S3_REGION:-sa-east-1}"
 export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
 export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+# O Supabase só aceita endereços no estilo "caminho" (<servidor>/<pasta>), não
+# o estilo da Amazon (<pasta>.<servidor>) — senão a assinatura não confere.
+aws configure set default.s3.addressing_style path
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
