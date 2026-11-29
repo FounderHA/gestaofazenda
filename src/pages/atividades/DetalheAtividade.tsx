@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
+import { EscolherFotos } from '@/components/atividades/EscolherFotos'
+import { FotosRegistro } from '@/components/atividades/FotosRegistro'
 import { Button } from '@/components/ui/button'
 import { Pilula } from '@/components/ui/pilula'
 import { Secao } from '@/components/ui/secao'
@@ -24,6 +26,7 @@ import {
   NOME_STATUS,
   obterAtividade,
   registrar,
+  registrarExecucao,
   TOM_PRIORIDADE,
   TOM_STATUS,
   textoPrazo,
@@ -57,6 +60,8 @@ export function DetalheAtividade() {
   )
   const [acao, setAcao] = useState<Acao>(null)
   const [texto, setTexto] = useState('')
+  const [fotos, setFotos] = useState<File[]>([])
+  const [progresso, setProgresso] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
@@ -76,14 +81,29 @@ export function DetalheAtividade() {
     setErro(null)
     setEnviando(true)
     try {
-      await registrar(fazendaId, id!, tipo, obs)
+      if (tipo === 'execucao') {
+        const total = fotos.length
+        if (total > 0) setProgresso(`Enviando fotos (0 de ${total})…`)
+        const falhas = await registrarExecucao(fazendaId, id!, obs ?? '', fotos, (n) =>
+          setProgresso(`Enviando fotos (${n} de ${total})…`),
+        )
+        if (falhas > 0) {
+          alert(
+            `A execução foi registrada, mas ${falhas === 1 ? '1 foto não pôde' : `${falhas} fotos não puderam`} ser enviada(s).`,
+          )
+        }
+      } else {
+        await registrar(fazendaId, id!, tipo, obs)
+      }
       setAcao(null)
       setTexto('')
+      setFotos([])
       recarregar()
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
     } finally {
       setEnviando(false)
+      setProgresso(null)
     }
   }
 
@@ -175,9 +195,15 @@ export function DetalheAtividade() {
               aoFechar={() => {
                 setAcao(null)
                 setErro(null)
+                setFotos([])
               }}
               aoEnviar={() => void executar(acao, texto)}
-            />
+              progresso={progresso}
+            >
+              {acao === 'execucao' && (
+                <EscolherFotos arquivos={fotos} mudar={setFotos} desativado={enviando} />
+              )}
+            </FormTexto>
           ) : (
             <div className="space-y-3">
               {a.status === 'aguardando' && !ehAdmin && (
@@ -249,6 +275,7 @@ export function DetalheAtividade() {
                       <p className="text-muted-foreground text-sm tabular-nums">{dataHoraBR(r.em)}</p>
                     </div>
                     {r.obs && <p className="mt-1 text-sm whitespace-pre-line">{r.obs}</p>}
+                    <FotosRegistro fotos={r.fotos} podeRemover={ehAdmin} aoRemover={recarregar} />
                     {r.autor && <p className="text-muted-foreground mt-1 text-xs">por {r.autor}</p>}
                   </div>
                 </li>
@@ -337,6 +364,8 @@ function FormTexto({
   erro,
   aoFechar,
   aoEnviar,
+  progresso,
+  children,
 }: {
   titulo: string
   rotulo: string
@@ -346,6 +375,8 @@ function FormTexto({
   erro: string | null
   aoFechar: () => void
   aoEnviar: () => void
+  progresso?: string | null
+  children?: ReactNode
 }) {
   return (
     <form
@@ -376,6 +407,7 @@ function FormTexto({
           className="bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base outline-none focus-visible:ring-2"
         />
       </div>
+      {children}
       {erro && (
         <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">
           {erro}
@@ -384,7 +416,7 @@ function FormTexto({
       <div className="flex gap-2">
         <Button type="submit" disabled={enviando || !texto.trim()}>
           <CircleDot aria-hidden />
-          {enviando ? 'Salvando…' : 'Salvar'}
+          {enviando ? (progresso ?? 'Salvando…') : 'Salvar'}
         </Button>
         <Button type="button" variant="ghost" onClick={aoFechar}>
           Cancelar

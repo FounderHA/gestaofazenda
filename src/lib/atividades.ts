@@ -1,4 +1,9 @@
+import { assinar, enviarArquivos } from '@/lib/fotos'
 import { supabase } from '@/lib/supabase'
+
+const PASTA_FOTOS = 'fotos-atividades'
+/** Máximo de fotos por execução. */
+export const MAX_FOTOS = 6
 
 /* Atividades (Etapa 8). O status muda só por registros (task_updates). */
 
@@ -54,12 +59,19 @@ export interface Atividade {
   criadaEm: string
 }
 
+export interface FotoRegistro {
+  id: string
+  url: string
+  miniatura: string
+}
+
 export interface Registro {
   id: string
   tipo: TipoRegistro
   obs: string | null
   autor: string | null
   em: string
+  fotos: FotoRegistro[]
 }
 
 const CAMPOS =
@@ -126,17 +138,28 @@ export async function listarAtividades(fazendaId: string): Promise<Atividade[]> 
 export async function obterAtividade(
   id: string,
 ): Promise<{ atividade: Atividade; registros: Registro[] } | null> {
-  const [{ data: t, error: e1 }, { data: regs, error: e2 }] = await Promise.all([
+  const [{ data: t, error: e1 }, { data: regs, error: e2 }, { data: fotos, error: e3 }] = await Promise.all([
     supabase.from('tasks').select(CAMPOS).eq('id', id).is('deleted_at', null).maybeSingle(),
     supabase
       .from('task_updates')
       .select('id, kind, notes, created_by, created_at')
       .eq('task_id', id)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('task_photos')
+      .select('id, update_id, path, thumb_path')
+      .eq('task_id', id)
+      .is('deleted_at', null)
+      .order('created_at'),
   ])
   if (e1) throw e1
   if (e2) throw e2
+  if (e3) throw e3
   if (!t) return null
+  const urls = await assinar(
+    fotos.flatMap((f) => [f.path, f.thumb_path]),
+    PASTA_FOTOS,
+  )
   const linha = t as unknown as Linha
   const autores = await nomes([linha.created_by, ...regs.map((r) => r.created_by)])
   return {
@@ -147,6 +170,9 @@ export async function obterAtividade(
       obs: r.notes,
       autor: r.created_by ? (autores.get(r.created_by) ?? null) : null,
       em: r.created_at,
+      fotos: fotos
+        .filter((f) => f.update_id === r.id)
+        .map((f) => ({ id: f.id, url: urls.get(f.path) ?? '', miniatura: urls.get(f.thumb_path) ?? '' })),
     })),
   }
 }
@@ -252,4 +278,65 @@ export function textoPrazo(prazo: string, hoje = new Date()): { texto: string; a
       atrasada: false,
     }
   return { texto: dias === -1 ? 'Venceu ontem' : `Venceu há ${-dias} dias`, atrasada: true }
+}
+
+/**
+ * Registra uma execução com fotos. As fotos são enviadas primeiro (se a internet
+ * cair, nada fica registrado pela metade); depois o registro e o vínculo.
+ * Devolve quantas fotos não puderam ser enviadas.
+ */
+export async function registrarExecucao(
+  fazendaId: string,
+  tarefaId: string,
+  obs: string,
+  arquivos: File[],
+  aoProgredir?: (enviadas: number) => void,
+): Promise<number> {
+  const enviadas: { id: string; path: string; thumbPath: string }[] = []
+  let falhas = 0
+  for (const arquivo of arquivos.slice(0, MAX_FOTOS)) {
+    try {
+      enviadas.push(await enviarArquivos(PASTA_FOTOS, fazendaId, tarefaId, arquivo))
+    } catch {
+      falhas++
+    }
+    aoProgredir?.(enviadas.length + falhas)
+  }
+  if (arquivos.length > 0 && enviadas.length === 0) {
+    throw new Error('Não foi possível enviar as fotos. Confira a internet e tente de novo.')
+  }
+
+  const registroId = crypto.randomUUID()
+  const { error } = await supabase.from('task_updates').insert({
+    id: registroId,
+    farm_id: fazendaId,
+    task_id: tarefaId,
+    kind: 'execucao',
+    notes: obs.trim() ? obs.trim() : null,
+  })
+  if (error) throw traduzir(error)
+
+  if (enviadas.length > 0) {
+    const { error: e2 } = await supabase.from('task_photos').insert(
+      enviadas.map((f) => ({
+        id: f.id,
+        farm_id: fazendaId,
+        task_id: tarefaId,
+        update_id: registroId,
+        path: f.path,
+        thumb_path: f.thumbPath,
+      })),
+    )
+    if (e2) throw new Error('A execução foi registrada, mas as fotos não puderam ser anexadas.')
+  }
+  return falhas
+}
+
+/** Remoção lógica da foto (só Admin/Master): some do app, o arquivo continua guardado. */
+export async function removerFotoAtividade(fotoId: string) {
+  const { error } = await supabase
+    .from('task_photos')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', fotoId)
+  if (error) throw new Error('Não foi possível remover a foto.')
 }

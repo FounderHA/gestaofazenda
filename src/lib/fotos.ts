@@ -65,8 +65,16 @@ export async function comprimir(arquivo: Blob, ladoMaximo: number, qualidade: nu
   return jpeg
 }
 
-/** Comprime, envia os dois arquivos e registra a foto. */
-export async function enviarFoto(fazendaId: string, animalId: string, arquivo: File) {
+/**
+ * Comprime e envia os dois arquivos (grande e miniatura) para
+ * <pasta>/<fazenda>/<item>/<id>.jpg. Devolve o id e os caminhos.
+ */
+export async function enviarArquivos(
+  pasta: string,
+  fazendaId: string,
+  itemId: string,
+  arquivo: File,
+): Promise<{ id: string; path: string; thumbPath: string }> {
   if (!arquivo.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem.')
   let grande: Blob
   let mini: Blob
@@ -78,17 +86,23 @@ export async function enviarFoto(fazendaId: string, animalId: string, arquivo: F
 
   const id = crypto.randomUUID()
   const ext = grande.type === 'image/webp' ? 'webp' : 'jpg'
-  const path = `${fazendaId}/${animalId}/${id}.${ext}`
-  const thumbPath = `${fazendaId}/${animalId}/${id}-mini.${ext}`
+  const path = `${fazendaId}/${itemId}/${id}.${ext}`
+  const thumbPath = `${fazendaId}/${itemId}/${id}-mini.${ext}`
 
-  const pasta = supabase.storage.from(PASTA)
+  const destino = supabase.storage.from(pasta)
   for (const [caminho, blob] of [
     [path, grande],
     [thumbPath, mini],
   ] as const) {
-    const { error } = await pasta.upload(caminho, blob, { contentType: blob.type, upsert: false })
+    const { error } = await destino.upload(caminho, blob, { contentType: blob.type, upsert: false })
     if (error) throw new Error('Não foi possível enviar a foto. Confira a internet e tente de novo.')
   }
+  return { id, path, thumbPath }
+}
+
+/** Comprime, envia os dois arquivos e registra a foto do animal. */
+export async function enviarFoto(fazendaId: string, animalId: string, arquivo: File) {
+  const { id, path, thumbPath } = await enviarArquivos(PASTA, fazendaId, animalId, arquivo)
 
   const { error } = await supabase
     .from('animal_photos')
@@ -96,10 +110,11 @@ export async function enviarFoto(fazendaId: string, animalId: string, arquivo: F
   if (error) throw new Error('A foto foi enviada, mas não pôde ser registrada. Tente de novo.')
 }
 
-async function assinar(caminhos: string[]): Promise<Map<string, string>> {
+/** Endereços temporários (1 hora) para exibir arquivos de uma pasta privada. */
+export async function assinar(caminhos: string[], pasta = PASTA): Promise<Map<string, string>> {
   const mapa = new Map<string, string>()
   if (caminhos.length === 0) return mapa
-  const { data, error } = await supabase.storage.from(PASTA).createSignedUrls(caminhos, VALIDADE_URL)
+  const { data, error } = await supabase.storage.from(pasta).createSignedUrls(caminhos, VALIDADE_URL)
   if (error) throw error
   data.forEach((d) => {
     if (d.path && d.signedUrl) mapa.set(d.path, d.signedUrl)
