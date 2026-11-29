@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 /*
  * Fotos dos animais (Etapa 7C). Cada foto vira dois arquivos comprimidos no
  * aparelho — grande (~1600 px) e miniatura (~320 px) — na pasta privada
- * "fotos-animais", em <fazenda>/<animal>/<id>.webp. Endereços temporários
+ * "fotos-animais", em <fazenda>/<animal>/<id>.jpg. Endereços temporários
  * (assinados) são gerados para exibir.
  */
 
@@ -18,22 +18,46 @@ export interface Foto {
   miniatura: string
 }
 
-/** Reduz a imagem e converte para WebP (ou JPEG, se o navegador não gerar WebP). */
+/** Lê o arquivo como imagem; usa <img> quando o navegador não tem createImageBitmap (iOS antigo). */
+async function carregarImagem(arquivo: Blob): Promise<{
+  fonte: CanvasImageSource
+  largura: number
+  altura: number
+  liberar: () => void
+}> {
+  if (typeof createImageBitmap === 'function') {
+    const bitmap = await createImageBitmap(arquivo)
+    return { fonte: bitmap, largura: bitmap.width, altura: bitmap.height, liberar: () => bitmap.close() }
+  }
+  const url = URL.createObjectURL(arquivo)
+  const img = new Image()
+  img.src = url
+  await img.decode()
+  return {
+    fonte: img,
+    largura: img.naturalWidth,
+    altura: img.naturalHeight,
+    liberar: () => URL.revokeObjectURL(url),
+  }
+}
+
+/**
+ * Reduz a imagem e converte para JPEG. (WebP seria menor, mas iPhones com iOS
+ * antigo ou com o Modo de Isolamento não exibem WebP.)
+ */
 export async function comprimir(arquivo: Blob, ladoMaximo: number, qualidade: number): Promise<Blob> {
-  const imagem = await createImageBitmap(arquivo)
-  const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height))
-  const largura = Math.round(imagem.width * escala)
-  const altura = Math.round(imagem.height * escala)
+  const imagem = await carregarImagem(arquivo)
+  const escala = Math.min(1, ladoMaximo / Math.max(imagem.largura, imagem.altura))
+  const largura = Math.round(imagem.largura * escala)
+  const altura = Math.round(imagem.altura * escala)
   const canvas = document.createElement('canvas')
   canvas.width = largura
   canvas.height = altura
-  canvas.getContext('2d')!.drawImage(imagem, 0, 0, largura, altura)
-  imagem.close()
+  canvas.getContext('2d')!.drawImage(imagem.fonte, 0, 0, largura, altura)
+  imagem.liberar()
 
   const gerar = (tipo: string) =>
     new Promise<Blob | null>((resolver) => canvas.toBlob(resolver, tipo, qualidade))
-  const webp = await gerar('image/webp')
-  if (webp && webp.type === 'image/webp') return webp
   const jpeg = await gerar('image/jpeg')
   if (!jpeg) throw new Error('Não foi possível processar a imagem.')
   return jpeg

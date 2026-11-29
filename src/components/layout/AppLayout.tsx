@@ -2,6 +2,9 @@ import { ChevronDown, Settings } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import banner800 from '@/assets/banner-fazenda-800.webp'
 import banner1600 from '@/assets/banner-fazenda-1600.webp'
+import banner800Jpg from '@/assets/banner-fazenda-800.jpg'
+import banner1600Jpg from '@/assets/banner-fazenda-1600.jpg'
+import { ImagemResponsiva } from '@/components/ui/imagem'
 import { NAVEGACAO } from '@/app/navegacao'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Logo } from '@/components/layout/Logo'
@@ -22,9 +25,15 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="relative isolate overflow-hidden text-white">
-        <img
-          src={banner800}
-          srcSet={`${banner800} 800w, ${banner1600} 1600w`}
+        <ImagemResponsiva
+          webp={[
+            [banner800, 800],
+            [banner1600, 1600],
+          ]}
+          reserva={[
+            [banner800Jpg, 800],
+            [banner1600Jpg, 1600],
+          ]}
           sizes="100vw"
           alt=""
           decoding="async"

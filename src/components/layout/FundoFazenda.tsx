@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import fundo900 from '@/assets/login-fazenda-900.webp'
 import fundo1672 from '@/assets/login-fazenda-1672.webp'
+import fundo900Jpg from '@/assets/login-fazenda-900.jpg'
+import fundo1672Jpg from '@/assets/login-fazenda-1672.jpg'
+import { ImagemResponsiva } from '@/components/ui/imagem'
 import { Logo } from '@/components/layout/Logo'
 
 /**
@@ -10,9 +13,15 @@ import { Logo } from '@/components/layout/Logo'
 export function FundoFazenda({ children }: { children: ReactNode }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <img
-        src={fundo900}
-        srcSet={`${fundo900} 900w, ${fundo1672} 1672w`}
+      <ImagemResponsiva
+        webp={[
+          [fundo900, 900],
+          [fundo1672, 1672],
+        ]}
+        reserva={[
+          [fundo900Jpg, 900],
+          [fundo1672Jpg, 1672],
+        ]}
         sizes="100vw"
         alt=""
         decoding="async"
