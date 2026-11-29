@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  define: { __VERSAO__: JSON.stringify('teste') },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
