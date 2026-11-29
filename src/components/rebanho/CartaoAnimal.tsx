@@ -38,7 +38,7 @@ export function CartaoAnimal({ animal: a, foto }: { animal: Animal; foto?: strin
           />
           <span className="truncate font-semibold">{rotuloAnimal(a)}</span>
           {a.nome && a.marcacao && (
-            <span className="text-muted-foreground shrink-0 text-sm">Nº {a.marcacao}</span>
+            <span className="text-muted-foreground hidden shrink-0 text-sm sm:inline">Nº {a.marcacao}</span>
           )}
         </span>
         {detalhes && <span className="text-muted-foreground block truncate text-sm">{detalhes}</span>}
