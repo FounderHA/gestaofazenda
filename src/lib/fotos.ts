@@ -14,6 +14,8 @@ export interface Foto {
   id: string
   principal: boolean
   data: string
+  /** Momento em que a foto foi adicionada ao app (ISO). */
+  adicionadaEm: string
   url: string
   miniatura: string
 }
@@ -108,7 +110,7 @@ async function assinar(caminhos: string[]): Promise<Map<string, string>> {
 export async function listarFotos(animalId: string): Promise<Foto[]> {
   const { data, error } = await supabase
     .from('animal_photos')
-    .select('id, is_main, taken_on, path, thumb_path')
+    .select('id, is_main, taken_on, created_at, path, thumb_path')
     .eq('animal_id', animalId)
     .is('deleted_at', null)
     .order('is_main', { ascending: false })
@@ -119,6 +121,7 @@ export async function listarFotos(animalId: string): Promise<Foto[]> {
     id: f.id,
     principal: f.is_main,
     data: f.taken_on,
+    adicionadaEm: f.created_at,
     url: urls.get(f.path) ?? '',
     miniatura: urls.get(f.thumb_path) ?? '',
   }))
