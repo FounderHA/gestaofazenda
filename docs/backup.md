@@ -11,8 +11,8 @@ Decisão: [ADR 0007](decisoes/0007-backup.md). Workflow: [`.github/workflows/bac
 | `roles.sql`            | Papéis (roles) do banco                                  |
 | `versao-do-codigo.txt` | Commit do repositório usado na cópia                     |
 
-Fotos (Storage) ainda não existem; terão cópia própria quando o módulo de
-fotos entrar (Etapa 7).
+**Fotos** (Storage `fotos-animais`): copiadas à parte, em `fotos/` no B2 — veja
+"Fotos" abaixo.
 
 ## Como funciona
 
@@ -36,6 +36,19 @@ prazo — mesmo com a chave do GitHub, mesmo pelo dono da conta.
 As regras de ciclo de vida do bucket apagam cada arquivo depois do prazo.
 
 Se algum passo falhar, o GitHub envia **e-mail** ao dono do repositório.
+
+## Fotos
+
+- A cada backup, `scripts/backup/fotos.sh` lista os arquivos do Storage e
+  envia ao B2 **só os que ainda não estão lá** (fotos nunca mudam).
+- Cada arquivo vai criptografado (`fotos/<fazenda>/<animal>/<arquivo>.age`) e
+  travado por **365 dias**. Não há regra de limpeza para `fotos/`: ficam guardadas.
+- Usa uma chave S3 do Storage (`SUPABASE_S3_ACCESS_KEY_ID` e
+  `SUPABASE_S3_SECRET_ACCESS_KEY` no ambiente `producao`). Sem ela, o passo é
+  pulado com um aviso.
+- **Recuperar:** baixe a pasta `fotos/` do B2, abra cada arquivo com
+  `age -d -i <chave privada>` e envie ao Storage do projeto (mesmo caminho, sem
+  o `.age`) — o registro das fotos (`animal_photos`) volta com o backup do banco.
 
 ## A chave privada (importante)
 
