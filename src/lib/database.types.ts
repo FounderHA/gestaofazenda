@@ -450,6 +450,70 @@ export type Database = {
         }
         Relationships: []
       }
+      expenses: {
+        Row: {
+          amount: number
+          category_id: string
+          competence: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_reason: string | null
+          description: string
+          farm_id: string
+          id: string
+          paid_on: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id: string
+          competence: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_reason?: string | null
+          description: string
+          farm_id: string
+          id?: string
+          paid_on: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          competence?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_reason?: string | null
+          description?: string
+          farm_id?: string
+          id?: string
+          paid_on?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'expenses_category_id_fkey'
+            columns: ['category_id']
+            isOneToOne: false
+            referencedRelation: 'expense_categories'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'expenses_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       farm_members: {
         Row: {
           created_at: string
