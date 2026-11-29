@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { listarMedicamentos, type Item } from '@/lib/estoque'
 import { listarSemen, registrarEvento, type NovoEvento, type Semen } from '@/lib/eventos'
 import { NOME_SITUACAO, type Animal, type Situacao } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
@@ -96,7 +97,9 @@ export function AcoesAnimal({
       )}
       {aberta === 'observacao' && <FormObservacao aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
       {aberta === 'pesagem' && <FormPesagem aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
-      {aberta === 'medicacao' && <FormMedicacao aoSalvar={salvar} aoFechar={() => setAberta(null)} />}
+      {aberta === 'medicacao' && (
+        <FormMedicacao fazendaId={fazendaId} aoSalvar={salvar} aoFechar={() => setAberta(null)} />
+      )}
     </div>
   )
 }
@@ -458,27 +461,71 @@ function FormPesagem({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: () =>
   )
 }
 
-function FormMedicacao({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: () => void }) {
+const OUTRO = 'outro'
+
+function FormMedicacao({
+  fazendaId,
+  aoSalvar,
+  aoFechar,
+}: {
+  fazendaId: string
+  aoSalvar: Salvar
+  aoFechar: () => void
+}) {
   const [data, setData] = useState(hojeISO)
+  const [remedios, setRemedios] = useState<Item[] | null>(null)
+  const [escolha, setEscolha] = useState('')
   const [medicamento, setMedicamento] = useState('')
   const [dose, setDose] = useState('')
   const [obs, setObs] = useState('')
+
+  useEffect(() => {
+    listarMedicamentos(fazendaId)
+      .then((l) => {
+        setRemedios(l)
+        if (l.length === 0) setEscolha(OUTRO)
+      })
+      .catch(() => {
+        setRemedios([])
+        setEscolha(OUTRO)
+      })
+  }, [fazendaId])
+
+  const item = remedios?.find((r) => r.id === escolha)
+  const nome = item ? item.nome : escolha === OUTRO ? medicamento : ''
   return (
     <Moldura
       titulo="Registrar medicação"
       aoFechar={aoFechar}
-      podeEnviar={medicamento.trim().length > 0}
-      aoEnviar={() => aoSalvar({ tipo: 'medicacao', data, medicamento, dose, obs })}
+      podeEnviar={nome.trim().length > 0}
+      aoEnviar={() =>
+        aoSalvar({ tipo: 'medicacao', data, medicamento: nome, itemEstoqueId: item?.id, dose, obs })
+      }
     >
       <CampoData valor={data} mudar={setData} />
-      <Campo id="ev-medicamento" rotulo="Medicamento">
-        <Input
-          id="ev-medicamento"
-          maxLength={120}
-          value={medicamento}
-          onChange={(e) => setMedicamento(e.target.value)}
-        />
-      </Campo>
+      {remedios && remedios.length > 0 && (
+        <Campo id="ev-remedio" rotulo="Medicamento">
+          <Select id="ev-remedio" value={escolha} onChange={(e) => setEscolha(e.target.value)}>
+            <option value="">Escolha…</option>
+            {remedios.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.nome}
+              </option>
+            ))}
+            <option value={OUTRO}>Outro (fora do estoque)</option>
+          </Select>
+        </Campo>
+      )}
+      {escolha === OUTRO && (
+        <Campo id="ev-medicamento" rotulo={remedios?.length ? 'Nome do medicamento' : 'Medicamento'}>
+          <Input
+            id="ev-medicamento"
+            maxLength={120}
+            value={medicamento}
+            onChange={(e) => setMedicamento(e.target.value)}
+          />
+        </Campo>
+      )}
       <Campo id="ev-dose" rotulo="Dose (opcional)">
         <Input
           id="ev-dose"
@@ -489,8 +536,7 @@ function FormMedicacao({ aoSalvar, aoFechar }: { aoSalvar: Salvar; aoFechar: () 
         />
       </Campo>
       <p className="text-muted-foreground text-sm">
-        Não desconta do estoque (a saída é lançada no Estoque). Na Etapa 9 o medicamento passa a vir da lista
-        do estoque.
+        Não desconta do estoque: lance a saída do remédio na aba Estoque.
       </p>
       <CampoObs valor={obs} mudar={setObs} />
     </Moldura>

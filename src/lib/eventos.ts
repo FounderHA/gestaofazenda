@@ -1,3 +1,4 @@
+import { lerNumeroBR } from '@/lib/numero'
 import { supabase } from '@/lib/supabase'
 import type { Situacao } from '@/lib/rebanho'
 
@@ -109,15 +110,18 @@ export type NovoEvento =
   | { tipo: 'diagnostico'; data: string; prenhe: boolean; obs?: string }
   | { tipo: 'observacao'; data: string; obs: string }
   | { tipo: 'pesagem'; data: string; peso: string; obs?: string }
-  | { tipo: 'medicacao'; data: string; medicamento: string; dose?: string; obs?: string }
+  | {
+      tipo: 'medicacao'
+      data: string
+      medicamento: string
+      itemEstoqueId?: string
+      dose?: string
+      obs?: string
+    }
 
 const vazio = (v?: string) => (v === undefined || v.trim() === '' ? null : v.trim())
-/** Aceita "4.200,50" (padrão brasileiro) e "4200.50". */
-const numero = (v?: string) => {
-  const t = vazio(v)
-  if (t === null) return null
-  return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t)
-}
+/** Número digitado no padrão brasileiro ("4.200" = quatro mil e duzentos). */
+const numero = (v?: string) => lerNumeroBR(v)
 
 export async function registrarEvento(fazendaId: string, animalId: string, e: NovoEvento) {
   const base = {
@@ -143,7 +147,11 @@ export async function registrarEvento(fazendaId: string, animalId: string, e: No
           : e.tipo === 'pesagem'
             ? { weight_kg: numero(e.peso) }
             : e.tipo === 'medicacao'
-              ? { medication: vazio(e.medicamento), dose: vazio(e.dose) }
+              ? {
+                  medication: vazio(e.medicamento),
+                  dose: vazio(e.dose),
+                  stock_item_id: e.itemEstoqueId ?? null,
+                }
               : {}
   const { error } = await supabase.from('animal_events').insert({ ...base, ...extra })
   if (error) {

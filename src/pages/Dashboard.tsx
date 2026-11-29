@@ -5,17 +5,19 @@ import { useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
+import { CartaoItem } from '@/pages/estoque/Estoque'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Secao } from '@/components/ui/secao'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
+import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
 /*
- * Dashboard. Rebanho, reprodução e partos já usam dados reais (Etapa 7); atividades
- * e estoque entram nas etapas desses módulos (painel completo: Etapa 11).
+ * Dashboard. Rebanho, reprodução, partos, atividades e estoque já usam dados
+ * reais; o leite real e o painel completo vêm nas Etapas 10 e 11.
  */
 
 const ESTADOS_REPRODUTIVOS = [
@@ -36,6 +38,7 @@ export function Dashboard() {
   const [animais, setAnimais] = useState<Animal[]>([])
   const [partos, setPartos] = useState<PartoPrevisto[]>([])
   const [atividades, setAtividades] = useState<Atividade[]>([])
+  const [estoque, setEstoque] = useState<Item[]>([])
 
   useEffect(() => {
     let ativo = true
@@ -47,6 +50,9 @@ export function Dashboard() {
       .catch(() => undefined)
     listarAtividades(fazendaId)
       .then((l) => ativo && setAtividades(ordenar(l.filter((a) => ABERTAS.includes(a.status)))))
+      .catch(() => undefined)
+    listarItens(fazendaId)
+      .then((l) => ativo && setEstoque(l.filter((i) => alerta(i) !== null)))
       .catch(() => undefined)
     return () => {
       ativo = false
@@ -101,8 +107,18 @@ export function Dashboard() {
           )}
         </Secao>
 
-        <Secao titulo="Estoque abaixo do mínimo" total={0} linkPara="/estoque">
-          <EstadoVazio icone={Package} texto="Nenhum item precisa de reposição." />
+        <Secao titulo="Estoque abaixo do mínimo" total={estoque.length} linkPara="/estoque?ver=alertas">
+          {estoque.length === 0 ? (
+            <EstadoVazio icone={Package} texto="Nenhum item precisa de reposição." />
+          ) : (
+            <ul className="grid grid-cols-1 gap-2">
+              {estoque.slice(0, 4).map((i) => (
+                <li key={i.id}>
+                  <CartaoItem item={i} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Secao>
       </div>
 
