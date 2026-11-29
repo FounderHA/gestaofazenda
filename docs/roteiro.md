@@ -15,7 +15,7 @@ Cada etapa termina com PR revisado e funcionando em `staging`.
 | 6     | Backup                     | Backup diário criptografado no B2, retenção, alerta, anti-pausa e restauração testada                                                | ✅     |
 | 7     | Rebanho                    | Cadastro, código do animal, situação, reprodução, parto, pesagem, medicação, fotos, lista com busca/filtros                          | ✅     |
 | 8     | Atividades                 | Criação, execuções com fotos, fluxo de confirmação, tela de concluídas                                                               | ✅     |
-| 9     | Estoque                    | Itens, fornecedores, entradas, saídas, ajustes, alertas                                                                              | ⬜     |
+| 9     | Estoque                    | Itens, fornecedores, entradas, saídas, ajustes, alertas                                                                              | ✅     |
 | 10    | Leite                      | Lançamento diário, montante, zerar (venda/perda), estimativa                                                                         | ⬜     |
 | 11    | Dashboard                  | Contadores, pendências, alertas, leite, partos previstos                                                                             | ⬜     |
 | 12    | Finanças                   | Despesas por categoria e competência                                                                                                 | ⬜     |

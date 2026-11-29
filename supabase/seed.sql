@@ -99,3 +99,23 @@ insert into public.task_updates (farm_id, task_id, kind, notes) values
   ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'execucao', 'Troquei 2 mourões, faltam 3.');
 insert into public.task_updates (farm_id, task_id, kind) values
   ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000003', 'conclusao');
+
+-- Estoque de exemplo na Fazenda Teste (lançado como o Master, que pode tudo).
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated"}', false);
+insert into public.suppliers (id, name, city, phone) values
+  ('60000000-0000-0000-0000-000000000001', 'Agropecuária Boa Vista', 'Patos de Minas', '(34) 3822-0000'),
+  ('60000000-0000-0000-0000-000000000002', 'Casa do Fazendeiro', 'Uberlândia', null);
+insert into public.stock_items (id, farm_id, name, type_id, unit_id, ideal_qty, min_qty) values
+  ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Ração 22%',
+   (select id from public.stock_types where name = 'Alimentação'), (select id from public.units where name = 'Kg'), 1000, 300),
+  ('70000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Ivermectina 1%',
+   (select id from public.stock_types where name = 'Medicação'), (select id from public.units where name = 'Litro'), 2, 0.5),
+  ('70000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'Arame liso',
+   (select id from public.stock_types where name = 'Utilitários'), (select id from public.units where name = 'Metro'), 500, 100);
+insert into public.stock_movements (farm_id, item_id, kind, quantity, unit_cost) values
+  ('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', 'inicial', 500, 2.40),
+  ('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000002', 'inicial', 1.5, 89.90),
+  ('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000003', 'inicial', 80, 1.10);
+insert into public.stock_movements (farm_id, item_id, kind, quantity, notes) values
+  ('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', 'saida', -250, 'Trato da semana');
+select set_config('request.jwt.claims', '', false);

@@ -10,7 +10,7 @@
 #        daily/   todo dia      → guardado 30 dias
 #        weekly/  aos domingos  → guardado 90 dias
 #        monthly/ no dia 1º     → guardado 365 dias
-#   6. copia as FOTOS novas (Storage) (animais e atividades) para o B2, criptografadas, uma vez
+#   6. copia as FOTOS novas (Storage) (animais, atividades e notas fiscais) para o B2, criptografadas, uma vez
 #      cada (fotos não mudam), travadas por 365 dias.
 # Se qualquer passo falhar, o GitHub manda e-mail avisando.
 #

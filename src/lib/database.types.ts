@@ -24,6 +24,7 @@ export type Database = {
           pregnant: boolean | null
           price: number | null
           semen_id: string | null
+          stock_item_id: string | null
           updated_at: string
           updated_by: string | null
           weight_kg: number | null
@@ -49,6 +50,7 @@ export type Database = {
           pregnant?: boolean | null
           price?: number | null
           semen_id?: string | null
+          stock_item_id?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_kg?: number | null
@@ -73,6 +75,7 @@ export type Database = {
           pregnant?: boolean | null
           price?: number | null
           semen_id?: string | null
+          stock_item_id?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_kg?: number | null
@@ -111,6 +114,13 @@ export type Database = {
             columns: ['semen_id']
             isOneToOne: false
             referencedRelation: 'semen_balance'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_stock_item_id_fkey'
+            columns: ['stock_item_id']
+            isOneToOne: false
+            referencedRelation: 'stock_items'
             referencedColumns: ['id']
           },
         ]
@@ -667,6 +677,160 @@ export type Database = {
           },
         ]
       }
+      stock_items: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          ideal_qty: number | null
+          last_unit_cost: number | null
+          min_qty: number | null
+          name: string
+          quantity: number
+          type_id: string
+          unit_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          ideal_qty?: number | null
+          last_unit_cost?: number | null
+          min_qty?: number | null
+          name: string
+          quantity?: number
+          type_id: string
+          unit_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          ideal_qty?: number | null
+          last_unit_cost?: number | null
+          min_qty?: number | null
+          name?: string
+          quantity?: number
+          type_id?: string
+          unit_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'stock_items_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'stock_items_type_id_fkey'
+            columns: ['type_id']
+            isOneToOne: false
+            referencedRelation: 'stock_types'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'stock_items_unit_id_fkey'
+            columns: ['unit_id']
+            isOneToOne: false
+            referencedRelation: 'units'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          farm_id: string
+          id: string
+          invoice_number: string | null
+          invoice_path: string | null
+          invoice_thumb_path: string | null
+          item_id: string
+          kind: string
+          notes: string | null
+          purchase_date: string | null
+          quantity: number
+          supplier_id: string | null
+          unit_cost: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          farm_id: string
+          id?: string
+          invoice_number?: string | null
+          invoice_path?: string | null
+          invoice_thumb_path?: string | null
+          item_id: string
+          kind: string
+          notes?: string | null
+          purchase_date?: string | null
+          quantity: number
+          supplier_id?: string | null
+          unit_cost?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          farm_id?: string
+          id?: string
+          invoice_number?: string | null
+          invoice_path?: string | null
+          invoice_thumb_path?: string | null
+          item_id?: string
+          kind?: string
+          notes?: string | null
+          purchase_date?: string | null
+          quantity?: number
+          supplier_id?: string | null
+          unit_cost?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'stock_movements_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'stock_movements_item_id_fkey'
+            columns: ['item_id']
+            isOneToOne: false
+            referencedRelation: 'stock_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'stock_movements_supplier_id_fkey'
+            columns: ['supplier_id']
+            isOneToOne: false
+            referencedRelation: 'suppliers'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       stock_types: {
         Row: {
           active: boolean
@@ -696,6 +860,49 @@ export type Database = {
           id?: string
           name?: string
           sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      suppliers: {
+        Row: {
+          active: boolean
+          city: string | null
+          created_at: string
+          created_by: string | null
+          document: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          document?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          document?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
           updated_at?: string
           updated_by?: string | null
         }

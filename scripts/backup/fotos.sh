@@ -3,6 +3,7 @@
 # Backup incremental das fotos (Storage) no B2:
 #   fotos-animais    -> fotos/            (Etapa 7C)
 #   fotos-atividades -> fotos-atividades/ (Etapa 8B)
+#   notas-fiscais    -> notas-fiscais/    (Etapa 9)
 #
 # Fotos nunca mudam depois de enviadas, então cada arquivo é copiado uma vez:
 #   1. lista os arquivos do Storage (API S3 do Supabase);
@@ -17,7 +18,7 @@
 set -euo pipefail
 
 # Pasta do Storage : prefixo no B2.
-PASTAS=("fotos-animais:fotos" "fotos-atividades:fotos-atividades")
+PASTAS=("fotos-animais:fotos" "fotos-atividades:fotos-atividades" "notas-fiscais:notas-fiscais")
 RETENCAO_DIAS=365
 
 if [ -z "${SUPABASE_S3_ACCESS_KEY_ID:-}" ] || [ -z "${SUPABASE_S3_SECRET_ACCESS_KEY:-}" ]; then

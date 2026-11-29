@@ -8,8 +8,12 @@ import { FormAtividade } from '@/pages/atividades/FormAtividade'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
+import { DetalheItem } from '@/pages/estoque/DetalheItem'
+import { Estoque } from '@/pages/estoque/Estoque'
+import { FormItem } from '@/pages/estoque/FormItem'
 import { EscolherFazenda } from '@/pages/EscolherFazenda'
 import { FazendasMaster } from '@/pages/master/FazendasMaster'
+import { FornecedoresMaster } from '@/pages/master/FornecedoresMaster'
 import { PainelMaster } from '@/pages/master/PainelMaster'
 import { ProprietariosMaster } from '@/pages/master/ProprietariosMaster'
 import { SemenMaster } from '@/pages/master/SemenMaster'
@@ -68,7 +72,24 @@ export const rotas = [
         ),
       },
       { path: 'leite', element: <PaginaEmConstrucao titulo="Leite" etapa="Etapa 10" /> },
-      { path: 'estoque', element: <PaginaEmConstrucao titulo="Estoque" etapa="Etapa 9" /> },
+      { path: 'estoque', element: <Estoque /> },
+      {
+        path: 'estoque/novo',
+        element: (
+          <ExigePapel papeis={['master']}>
+            <FormItem />
+          </ExigePapel>
+        ),
+      },
+      { path: 'estoque/:id', element: <DetalheItem /> },
+      {
+        path: 'estoque/:id/editar',
+        element: (
+          <ExigePapel papeis={['master']}>
+            <FormItem />
+          </ExigePapel>
+        ),
+      },
       {
         path: 'financas',
         element: (
@@ -91,6 +112,7 @@ export const rotas = [
           { path: 'fazendas', element: <FazendasMaster /> },
           { path: 'proprietarios', element: <ProprietariosMaster /> },
           { path: 'semen', element: <SemenMaster /> },
+          { path: 'fornecedores', element: <FornecedoresMaster /> },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },
