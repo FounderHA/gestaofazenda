@@ -701,6 +701,71 @@ export type Database = {
         }
         Relationships: []
       }
+      task_photos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          path: string
+          task_id: string
+          thumb_path: string
+          update_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          path: string
+          task_id: string
+          thumb_path: string
+          update_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          path?: string
+          task_id?: string
+          thumb_path?: string
+          update_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'task_photos_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_photos_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_photos_update_id_fkey'
+            columns: ['update_id']
+            isOneToOne: false
+            referencedRelation: 'task_updates'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       task_updates: {
         Row: {
           created_at: string

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Backup incremental das fotos dos animais (Storage "fotos-animais") no B2.
+# Backup incremental das fotos (Storage) no B2:
+#   fotos-animais    -> fotos/            (Etapa 7C)
+#   fotos-atividades -> fotos-atividades/ (Etapa 8B)
 #
 # Fotos nunca mudam depois de enviadas, então cada arquivo é copiado uma vez:
 #   1. lista os arquivos do Storage (API S3 do Supabase);
-#   2. lista o que já está no B2 em fotos/;
+#   2. lista o que já está no B2 no prefixo da pasta;
 #   3. para cada arquivo novo: baixa, criptografa (age) e envia com trava
 #      (Object Lock compliance) de 365 dias.
 #
@@ -14,8 +16,8 @@
 # =============================================================================
 set -euo pipefail
 
-PASTA_STORAGE="fotos-animais"
-PREFIXO_B2="fotos"
+# Pasta do Storage : prefixo no B2.
+PASTAS=("fotos-animais:fotos" "fotos-atividades:fotos-atividades")
 RETENCAO_DIAS=365
 
 if [ -z "${SUPABASE_S3_ACCESS_KEY_ID:-}" ] || [ -z "${SUPABASE_S3_SECRET_ACCESS_KEY:-}" ]; then
@@ -46,8 +48,8 @@ ENDPOINT=""
 for candidato in \
   "https://${SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3" \
   "https://${SUPABASE_PROJECT_REF}.supabase.co/storage/v1/s3"; do
-  if aws s3api list-objects-v2 --endpoint-url "$candidato" --bucket "$PASTA_STORAGE" \
-    --query 'Contents[].Key' --output text > "$TMP/storage.txt" 2> "$TMP/erro.txt"; then
+  if aws s3api list-objects-v2 --endpoint-url "$candidato" --bucket fotos-animais --max-items 1 \
+    > /dev/null 2> "$TMP/erro.txt"; then
     ENDPOINT="$candidato"
     echo "Endereço do Storage: $candidato"
     break
@@ -58,32 +60,45 @@ if [ -z "$ENDPOINT" ]; then
   echo "Não foi possível listar o Storage (confira a chave S3 e a região ${AWS_DEFAULT_REGION})." >&2
   exit 1
 fi
-tr '\t' '\n' < "$TMP/storage.txt" | grep -v -E '^(None)?$' | sort -u > "$TMP/storage-lista.txt" || true
-TOTAL=$(wc -l < "$TMP/storage-lista.txt" | tr -d ' ')
-echo "Fotos (arquivos) no Storage: $TOTAL"
-
-echo "Listando o que já está no B2…"
-b2 ls --recursive "b2://${B2_BUCKET}/${PREFIXO_B2}/" 2>/dev/null \
-  | sed -n "s#^${PREFIXO_B2}/\(.*\)\.age\$#\1#p" | sort -u > "$TMP/b2-lista.txt" || true
-JA=$(wc -l < "$TMP/b2-lista.txt" | tr -d ' ')
-echo "Já no backup: $JA"
-
-comm -23 "$TMP/storage-lista.txt" "$TMP/b2-lista.txt" > "$TMP/novos.txt"
-NOVOS=$(wc -l < "$TMP/novos.txt" | tr -d ' ')
-echo "Novos para copiar: $NOVOS"
 
 ATE=$(( ($(date -u +%s) + RETENCAO_DIAS * 86400) * 1000 ))
-ENVIADOS=0
-while IFS= read -r chave; do
-  [ -z "$chave" ] && continue
-  arquivo="$TMP/arquivo"
-  aws s3api get-object --endpoint-url "$ENDPOINT" --bucket "$PASTA_STORAGE" --key "$chave" "$arquivo" > /dev/null
-  age -r "$AGE_RECIPIENT" -o "$arquivo.age" "$arquivo"
-  b2 file upload --no-progress --quiet \
-    --file-retention-mode compliance --retain-until "$ATE" \
-    "$B2_BUCKET" "$arquivo.age" "${PREFIXO_B2}/${chave}.age" > /dev/null
-  rm -f "$arquivo" "$arquivo.age"
-  ENVIADOS=$((ENVIADOS + 1))
-done < "$TMP/novos.txt"
 
-echo "Backup das fotos concluído: $ENVIADOS arquivo(s) novo(s) enviado(s); total no backup: $((JA + ENVIADOS))."
+# Copia os arquivos novos de uma pasta do Storage para um prefixo do B2.
+copiar_pasta() {
+  local pasta="$1" prefixo="$2"
+  echo "== $pasta → $prefixo/"
+  # A CLI busca todas as páginas da listagem sozinha.
+  aws s3api list-objects-v2 --endpoint-url "$ENDPOINT" --bucket "$pasta" \
+    --query 'Contents[].Key' --output text > "$TMP/storage.txt"
+  tr '\t' '\n' < "$TMP/storage.txt" | grep -v -E '^(None)?$' | sort -u > "$TMP/storage-lista.txt" || true
+  echo "Arquivos no Storage: $(wc -l < "$TMP/storage-lista.txt" | tr -d ' ')"
+
+  b2 ls --recursive "b2://${B2_BUCKET}/${prefixo}/" 2>/dev/null \
+    | sed -n "s#^${prefixo}/\(.*\)\.age\$#\1#p" | sort -u > "$TMP/b2-lista.txt" || true
+  local ja novos enviados=0
+  ja=$(wc -l < "$TMP/b2-lista.txt" | tr -d ' ')
+  echo "Já no backup: $ja"
+
+  comm -23 "$TMP/storage-lista.txt" "$TMP/b2-lista.txt" > "$TMP/novos.txt"
+  novos=$(wc -l < "$TMP/novos.txt" | tr -d ' ')
+  echo "Novos para copiar: $novos"
+
+  while IFS= read -r chave; do
+    [ -z "$chave" ] && continue
+    local arquivo="$TMP/arquivo"
+    aws s3api get-object --endpoint-url "$ENDPOINT" --bucket "$pasta" --key "$chave" "$arquivo" > /dev/null
+    age -r "$AGE_RECIPIENT" -o "$arquivo.age" "$arquivo"
+    b2 file upload --no-progress --quiet \
+      --file-retention-mode compliance --retain-until "$ATE" \
+      "$B2_BUCKET" "$arquivo.age" "${prefixo}/${chave}.age" > /dev/null
+    rm -f "$arquivo" "$arquivo.age"
+    enviados=$((enviados + 1))
+  done < "$TMP/novos.txt"
+
+  echo "$pasta: $enviados arquivo(s) novo(s) enviado(s); total no backup: $((ja + enviados))."
+}
+
+for item in "${PASTAS[@]}"; do
+  copiar_pasta "${item%%:*}" "${item#*:}"
+done
+echo "Backup das fotos concluído."
