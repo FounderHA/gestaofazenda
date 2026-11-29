@@ -8,6 +8,7 @@ import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { normalizarCodigo } from '@/lib/codigo-animal'
+import { miniaturasPrincipais } from '@/lib/fotos'
 import { listarAnimais, NOME_SEXO, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
@@ -57,6 +58,7 @@ export function Rebanho() {
   const podeCadastrar = papelAtual(sessao) !== 'operator'
   const [animais, setAnimais] = useState<Animal[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [fotos, setFotos] = useState<Map<string, string>>(new Map())
   const [params, setParams] = useSearchParams()
 
   const resumo = (params.get('ver') as ChaveResumo | null) ?? 'ativos'
@@ -77,6 +79,10 @@ export function Rebanho() {
     listarAnimais(fazendaId)
       .then((a) => ativo && setAnimais(a))
       .catch(() => ativo && setErro('Não foi possível carregar o rebanho.'))
+    // As fotos chegam depois e não travam a lista se falharem.
+    miniaturasPrincipais(fazendaId)
+      .then((m) => ativo && setFotos(m))
+      .catch(() => undefined)
     return () => {
       ativo = false
     }
@@ -243,7 +249,7 @@ export function Rebanho() {
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {filtrados.map((a) => (
           <li key={a.id}>
-            <CartaoAnimal animal={a} />
+            <CartaoAnimal animal={a} foto={fotos.get(a.id)} />
           </li>
         ))}
       </ul>

@@ -6,19 +6,30 @@ import { idade, NOME_ESTADO, NOME_SITUACAO, rotuloAnimal, type Animal } from '@/
 
 const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
 
-/** Linha da lista do rebanho. */
-export function CartaoAnimal({ animal: a }: { animal: Animal }) {
+/** Linha da lista do rebanho. Com foto, a miniatura ocupa o lugar do código (que vai para a linha de baixo). */
+export function CartaoAnimal({ animal: a, foto }: { animal: Animal; foto?: string }) {
   const IconeSexo = a.sexo === 'femea' ? Venus : Mars
-  const detalhes = [a.raca?.nome, idade(a.nascimento), a.proprietario?.nome].filter(Boolean).join(' · ')
+  const detalhes = [
+    foto ? formatarCodigo(a.codigo) : null,
+    a.raca?.nome,
+    idade(a.nascimento),
+    a.proprietario?.nome,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <Link
       to={`/rebanho/${a.id}`}
       className="bg-card hover:bg-muted flex min-h-18 items-center gap-3 rounded-xl border px-3 py-3 transition-colors"
     >
-      <span className="bg-muted flex shrink-0 flex-col items-center rounded-lg px-2 py-1.5">
-        <span className="font-mono text-sm font-bold tracking-wide">{formatarCodigo(a.codigo)}</span>
-      </span>
+      {foto ? (
+        <img src={foto} alt="" loading="lazy" className="size-14 shrink-0 rounded-lg border object-cover" />
+      ) : (
+        <span className="bg-muted flex shrink-0 flex-col items-center rounded-lg px-2 py-1.5">
+          <span className="font-mono text-sm font-bold tracking-wide">{formatarCodigo(a.codigo)}</span>
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <IconeSexo
@@ -27,7 +38,7 @@ export function CartaoAnimal({ animal: a }: { animal: Animal }) {
           />
           <span className="truncate font-semibold">{rotuloAnimal(a)}</span>
           {a.nome && a.marcacao && (
-            <span className="text-muted-foreground shrink-0 text-sm">Nº {a.marcacao}</span>
+            <span className="text-muted-foreground hidden shrink-0 text-sm sm:inline">Nº {a.marcacao}</span>
           )}
         </span>
         {detalhes && <span className="text-muted-foreground block truncate text-sm">{detalhes}</span>}

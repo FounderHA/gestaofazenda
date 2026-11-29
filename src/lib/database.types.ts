@@ -115,6 +115,67 @@ export type Database = {
           },
         ]
       }
+      animal_photos: {
+        Row: {
+          animal_id: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          is_main: boolean
+          path: string
+          taken_on: string
+          thumb_path: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal_id: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          is_main?: boolean
+          path: string
+          taken_on?: string
+          thumb_path: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          animal_id?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          is_main?: boolean
+          path?: string
+          taken_on?: string
+          thumb_path?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_photos_animal_id_fkey'
+            columns: ['animal_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_photos_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       animals: {
         Row: {
           birth_date: string | null

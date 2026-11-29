@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { AcoesAnimal } from '@/components/rebanho/AcoesAnimal'
 import { AlteracoesAnimal } from '@/components/rebanho/AlteracoesAnimal'
+import { FotosAnimal } from '@/components/rebanho/FotosAnimal'
+import type { Foto } from '@/lib/fotos'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { HistoricoAnimal } from '@/components/rebanho/HistoricoAnimal'
 import { Pilula } from '@/components/ui/pilula'
@@ -32,6 +34,7 @@ export function FichaAnimal() {
   const [rebanho, setRebanho] = useState<Animal[] | null>(null)
   const [eventos, setEventos] = useState<Evento[]>([])
   const [erro, setErro] = useState(false)
+  const [fotoPrincipal, setFotoPrincipal] = useState<Foto | null>(null)
 
   const carregar = useCallback(() => {
     if (!id) return
@@ -70,7 +73,14 @@ export function FichaAnimal() {
 
       <header className="bg-card mt-4 rounded-2xl border p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          {fotoPrincipal && (
+            <img
+              src={fotoPrincipal.miniatura}
+              alt={`Foto de ${rotuloAnimal(animal)}`}
+              className="size-24 shrink-0 rounded-xl border object-cover sm:size-28"
+            />
+          )}
+          <div className="min-w-0 flex-1">
             <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
               Código do Animal
             </p>
@@ -101,6 +111,15 @@ export function FichaAnimal() {
           )}
         </div>
       </header>
+
+      <Secao titulo="Fotos">
+        <FotosAnimal
+          animalId={animal.id}
+          fazendaId={fazendaId}
+          podeEditar={podeEditar}
+          aoMudarPrincipal={setFotoPrincipal}
+        />
+      </Secao>
 
       <Secao titulo="Dados">
         <dl className="bg-card grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border p-4 sm:grid-cols-3">
@@ -197,8 +216,6 @@ export function FichaAnimal() {
           <AlteracoesAnimal animalId={animal.id} fazendaId={fazendaId} rebanho={rebanho} />
         </Secao>
       )}
-
-      <p className="text-muted-foreground mt-10 text-sm">Em breve nesta ficha: fotos (Etapa 7C, parte 2).</p>
     </article>
   )
 }
