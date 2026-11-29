@@ -536,6 +536,54 @@ export type Database = {
         }
         Relationships: []
       }
+      milk_entries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          farm_id: string
+          id: string
+          kind: string
+          liters: number
+          notes: string | null
+          occurred_on: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          farm_id: string
+          id?: string
+          kind: string
+          liters: number
+          notes?: string | null
+          occurred_on?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          farm_id?: string
+          id?: string
+          kind?: string
+          liters?: number
+          notes?: string | null
+          occurred_on?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'milk_entries_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       owners: {
         Row: {
           active: boolean
@@ -1166,6 +1214,7 @@ export type Database = {
         Returns: undefined
       }
       log_failed_login: { Args: { p_email: string }; Returns: undefined }
+      milk_balance: { Args: { p_farm: string }; Returns: number }
     }
     Enums: {
       farm_role: 'admin' | 'operator'

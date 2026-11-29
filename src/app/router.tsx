@@ -8,6 +8,7 @@ import { FormAtividade } from '@/pages/atividades/FormAtividade'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
+import { Leite } from '@/pages/leite/Leite'
 import { DetalheItem } from '@/pages/estoque/DetalheItem'
 import { Estoque } from '@/pages/estoque/Estoque'
 import { FormItem } from '@/pages/estoque/FormItem'
@@ -71,7 +72,7 @@ export const rotas = [
           </ExigePapel>
         ),
       },
-      { path: 'leite', element: <PaginaEmConstrucao titulo="Leite" etapa="Etapa 10" /> },
+      { path: 'leite', element: <Leite /> },
       { path: 'estoque', element: <Estoque /> },
       {
         path: 'estoque/novo',

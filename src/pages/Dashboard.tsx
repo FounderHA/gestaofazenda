@@ -1,4 +1,4 @@
-import { Baby, CircleCheck, Milk, Package } from 'lucide-react'
+import { Baby, CircleCheck, Droplets, Milk, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useSessaoLogada } from '@/app/sessao'
@@ -11,13 +11,15 @@ import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Secao } from '@/components/ui/secao'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
+import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
 /*
  * Dashboard. Rebanho, reprodução, partos, atividades e estoque já usam dados
- * reais; o leite real e o painel completo vêm nas Etapas 10 e 11.
+ * reais (leite: estimativa nos dias de ordenha e montante do tanque). Painel
+ * completo: Etapa 11.
  */
 
 const ESTADOS_REPRODUTIVOS = [
@@ -39,6 +41,8 @@ export function Dashboard() {
   const [partos, setPartos] = useState<PartoPrevisto[]>([])
   const [atividades, setAtividades] = useState<Atividade[]>([])
   const [estoque, setEstoque] = useState<Item[]>([])
+  const [diasOrdenha, setDiasOrdenha] = useState<number[]>([0, 1, 2, 3, 4, 5, 6])
+  const [montante, setMontante] = useState(0)
 
   useEffect(() => {
     let ativo = true
@@ -51,6 +55,12 @@ export function Dashboard() {
     listarAtividades(fazendaId)
       .then((l) => ativo && setAtividades(ordenar(l.filter((a) => ABERTAS.includes(a.status)))))
       .catch(() => undefined)
+    obterDiasOrdenha(fazendaId)
+      .then((d) => ativo && setDiasOrdenha(d))
+      .catch(() => undefined)
+    obterMontante(fazendaId)
+      .then((m) => ativo && setMontante(m))
+      .catch(() => undefined)
     listarItens(fazendaId)
       .then((l) => ativo && setEstoque(l.filter((i) => alerta(i) !== null)))
       .catch(() => undefined)
@@ -60,7 +70,7 @@ export function Dashboard() {
   }, [fazendaId])
 
   const ativos = animais.filter((a) => a.situacao === 'na_fazenda')
-  const leite = Math.round(ativos.reduce((total, a) => total + (a.leite ?? 0), 0))
+  const leite = Math.round(estimativa(animais, diasOrdenha))
   const porEstado = (estado: string) => ativos.filter((a) => a.estado === estado).length
 
   return (
@@ -68,9 +78,17 @@ export function Dashboard() {
       <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
 
       {/* Números principais */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         <CartaoNumero rotulo="Animais ativos" valor={ativos.length} icone={CabecaBoi} para="/rebanho" />
-        <CartaoNumero rotulo="Leite estimado (L/dia)" valor={leite} icone={Milk} para="/leite" />
+        <CartaoNumero rotulo="Leite estimado hoje (L)" valor={leite} icone={Milk} para="/leite" />
+        <div className="col-span-2 md:col-span-1">
+          <CartaoNumero
+            rotulo="Leite no tanque (L)"
+            valor={Math.round(montante)}
+            icone={Droplets}
+            para="/leite"
+          />
+        </div>
       </div>
 
       {/* Estados reprodutivos (fêmeas ativas) */}

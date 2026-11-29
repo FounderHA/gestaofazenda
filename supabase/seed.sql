@@ -119,3 +119,11 @@ insert into public.stock_movements (farm_id, item_id, kind, quantity, unit_cost)
 insert into public.stock_movements (farm_id, item_id, kind, quantity, notes) values
   ('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', 'saida', -250, 'Trato da semana');
 select set_config('request.jwt.claims', '', false);
+
+-- Leite de exemplo na Fazenda Teste (últimos dias).
+insert into public.milk_entries (farm_id, kind, liters, occurred_on) values
+  ('20000000-0000-0000-0000-000000000001', 'producao', 64, current_date - 3),
+  ('20000000-0000-0000-0000-000000000001', 'producao', 70.5, current_date - 2),
+  ('20000000-0000-0000-0000-000000000001', 'producao', 66, current_date - 1);
+insert into public.milk_entries (farm_id, kind, liters, occurred_on, notes) values
+  ('20000000-0000-0000-0000-000000000001', 'venda', -134.5, current_date - 1, 'Laticínio');
