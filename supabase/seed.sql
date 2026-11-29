@@ -84,3 +84,18 @@ insert into public.animal_events (farm_id, animal_id, kind, occurred_on, semen_i
 insert into public.animal_events (farm_id, animal_id, kind, occurred_on, notes) values
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004', 'observacao', current_date - 3,
    'Casco da pata traseira esquerda precisa de atenção.');
+
+-- Atividades de exemplo na Fazenda Teste.
+insert into public.tasks (id, farm_id, title, description, priority, due_date, assignee_id, animal_id) values
+  ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Consertar a cerca do pasto 3',
+   'Mourões quebrados perto da porteira.', 'alta', current_date + 2, '10000000-0000-0000-0000-000000000003', null),
+  ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Casqueamento do Trovão',
+   null, 'media', current_date + 7, '10000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004'),
+  ('50000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'Limpar o bebedouro',
+   null, 'baixa', current_date - 1, '10000000-0000-0000-0000-000000000003', null),
+  ('50000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000001', 'Comprar sal mineral',
+   'Acabando no galpão.', 'urgente', current_date, '10000000-0000-0000-0000-000000000002', null);
+insert into public.task_updates (farm_id, task_id, kind, notes) values
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'execucao', 'Troquei 2 mourões, faltam 3.');
+insert into public.task_updates (farm_id, task_id, kind) values
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000003', 'conclusao');

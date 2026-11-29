@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
+import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Secao } from '@/components/ui/secao'
+import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
@@ -33,6 +35,7 @@ export function Dashboard() {
   const fazendaId = sessao.fazendaAtiva!.id
   const [animais, setAnimais] = useState<Animal[]>([])
   const [partos, setPartos] = useState<PartoPrevisto[]>([])
+  const [atividades, setAtividades] = useState<Atividade[]>([])
 
   useEffect(() => {
     let ativo = true
@@ -41,6 +44,9 @@ export function Dashboard() {
       .catch(() => undefined)
     proximosPartos(fazendaId, 30)
       .then((p) => ativo && setPartos(p))
+      .catch(() => undefined)
+    listarAtividades(fazendaId)
+      .then((l) => ativo && setAtividades(ordenar(l.filter((a) => ABERTAS.includes(a.status)))))
       .catch(() => undefined)
     return () => {
       ativo = false
@@ -81,8 +87,18 @@ export function Dashboard() {
       </Secao>
 
       <div className="md:grid md:grid-cols-2 md:gap-6">
-        <Secao titulo="Atividades pendentes" total={0} linkPara="/atividades">
-          <EstadoVazio icone={CircleCheck} texto="Nenhuma atividade pendente." />
+        <Secao titulo="Atividades pendentes" total={atividades.length} linkPara="/atividades">
+          {atividades.length === 0 ? (
+            <EstadoVazio icone={CircleCheck} texto="Nenhuma atividade pendente." />
+          ) : (
+            <ul className="grid grid-cols-1 gap-2">
+              {atividades.slice(0, 4).map((a) => (
+                <li key={a.id}>
+                  <CartaoAtividade atividade={a} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Secao>
 
         <Secao titulo="Estoque abaixo do mínimo" total={0} linkPara="/estoque">
