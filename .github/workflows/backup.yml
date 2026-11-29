@@ -10,10 +10,13 @@
 #        daily/   todo dia      → guardado 30 dias
 #        weekly/  aos domingos  → guardado 90 dias
 #        monthly/ no dia 1º     → guardado 365 dias
+#   6. copia as FOTOS novas (Storage) para fotos/ no B2, criptografadas, uma vez
+#      cada (fotos não mudam), travadas por 365 dias.
 # Se qualquer passo falhar, o GitHub manda e-mail avisando.
 #
 # Ambiente "producao" do GitHub:
-#   secrets: SUPABASE_ACCESS_TOKEN, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY
+#   secrets: SUPABASE_ACCESS_TOKEN, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY,
+#            SUPABASE_S3_ACCESS_KEY_ID, SUPABASE_S3_SECRET_ACCESS_KEY (fotos)
 #   vars:    SUPABASE_PROJECT_REF, SUPABASE_POOLER_URL, B2_BUCKET, AGE_RECIPIENT
 name: Backup diário
 
@@ -110,3 +113,9 @@ jobs:
           [ "$(date -u +%u)" = "7" ] && envia weekly 90
           [ "$(date -u +%d)" = "01" ] && envia monthly 365
           true
+
+      - name: Backup das fotos (só as novas)
+        env:
+          SUPABASE_S3_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+          SUPABASE_S3_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+        run: bash scripts/backup/fotos.sh
