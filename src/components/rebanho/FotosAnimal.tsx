@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, ImageOff, LoaderCircle, Star, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { definirPrincipal, enviarFoto, listarFotos, removerFoto, type Foto } from '@/lib/fotos'
-import { dataBR } from '@/lib/rebanho'
+import { dataHoraBR } from '@/lib/auditoria'
+import { cn } from '@/lib/utils'
 
 /** Galeria do animal: enviar (câmera ou galeria), ver, escolher principal, remover. */
 export function FotosAnimal({
@@ -109,25 +110,40 @@ export function FotosAnimal({
         </div>
       )}
       {fotos && fotos.length > 0 && (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {fotos.map((f) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                onClick={() => setAberta(f)}
-                className="focus-visible:ring-ring relative block aspect-square w-full overflow-hidden rounded-lg border outline-none focus-visible:ring-2"
-                aria-label={`Ver foto de ${dataBR(f.data)}${f.principal ? ' (principal)' : ''}`}
-              >
-                <img src={f.miniatura} alt="" loading="lazy" className="size-full object-cover" />
-                {f.principal && (
-                  <span className="bg-primary text-primary-foreground absolute top-1 left-1 grid size-6 place-items-center rounded-full">
-                    <Star className="size-3.5" aria-hidden />
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {podeEditar && fotos.length > 1 && (
+            <p className="text-muted-foreground mb-2 text-sm">
+              Toque numa foto para escolher qual é a <strong className="text-foreground">principal</strong> (a
+              que aparece na lista e no topo da ficha).
+            </p>
+          )}
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-4">
+            {fotos.map((f) => (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  onClick={() => setAberta(f)}
+                  className={cn(
+                    'focus-visible:ring-ring relative block aspect-square w-full overflow-hidden rounded-lg border outline-none focus-visible:ring-2',
+                    f.principal && 'border-primary border-2',
+                  )}
+                  aria-label={`Ver foto adicionada em ${dataHoraBR(f.adicionadaEm)}${f.principal ? ' (principal)' : ''}`}
+                >
+                  <img src={f.miniatura} alt="" loading="lazy" className="size-full object-cover" />
+                  {f.principal && (
+                    <span className="bg-primary text-primary-foreground absolute top-1 left-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold">
+                      <Star className="size-3" aria-hidden />
+                      Principal
+                    </span>
+                  )}
+                </button>
+                <p className="text-muted-foreground mt-1 text-center text-xs tabular-nums">
+                  {dataHoraBR(f.adicionadaEm)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {aberta && (
@@ -143,7 +159,7 @@ export function FotosAnimal({
             onClick={(e) => e.stopPropagation()}
           >
             <span className="text-sm">
-              {dataBR(aberta.data)}
+              Adicionada em {dataHoraBR(aberta.adicionadaEm)}
               {aberta.principal && ' · principal'}
             </span>
             <div className="flex gap-2">
