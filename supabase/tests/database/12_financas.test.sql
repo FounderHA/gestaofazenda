@@ -119,7 +119,10 @@ select lives_ok(
             testes_fin.categoria('Veterinário'), 480.40)$$,
   'Master lança em qualquer fazenda'
 );
-select is((select count(*)::int from public.expenses), 2, 'Master vê todas (inclusive excluídas)');
+select is(
+  (select count(*)::int from public.expenses where farm_id in ('00000000-0000-0000-0000-0000000007f1', '00000000-0000-0000-0000-0000000007f2')),
+  2, 'Master vê todas (inclusive excluídas)'
+);
 
 select * from finish();
 rollback;
