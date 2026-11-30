@@ -127,3 +127,18 @@ insert into public.milk_entries (farm_id, kind, liters, occurred_on) values
   ('20000000-0000-0000-0000-000000000001', 'producao', 66, current_date - 1);
 insert into public.milk_entries (farm_id, kind, liters, occurred_on, notes) values
   ('20000000-0000-0000-0000-000000000001', 'venda', -134.5, current_date - 1, 'Laticínio');
+
+-- Despesas de exemplo na Fazenda Teste (mês atual e os dois anteriores).
+insert into public.expenses (farm_id, paid_on, competence, description, category_id, amount)
+select '20000000-0000-0000-0000-000000000001', d.pago, date_trunc('month', d.pago)::date, d.descricao,
+       (select id from public.expense_categories where name = d.categoria), d.valor
+from (values
+  (current_date - 2, 'Salário do vaqueiro', 'Mão de obra', 2400.00),
+  (current_date - 5, 'Conta de luz', 'Energia', 812.37),
+  (current_date - 8, 'Diesel do trator', 'Combustível', 650.00),
+  ((current_date - interval '1 month')::date, 'Salário do vaqueiro', 'Mão de obra', 2400.00),
+  ((current_date - interval '1 month')::date, 'Conta de luz', 'Energia', 765.90),
+  ((current_date - interval '1 month')::date, 'Vacina aftosa', 'Veterinário', 380.00),
+  ((current_date - interval '2 months')::date, 'Salário do vaqueiro', 'Mão de obra', 2400.00),
+  ((current_date - interval '2 months')::date, 'Conserto da ordenhadeira', 'Manutenção', 1150.00)
+) as d (pago, descricao, categoria, valor);

@@ -1,13 +1,14 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { ExigeMaster, ExigePapel, Protegida } from '@/app/Protegida'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { PaginaEmConstrucao } from '@/components/layout/PaginaEmConstrucao'
 import { Atividades } from '@/pages/atividades/Atividades'
 import { DetalheAtividade } from '@/pages/atividades/DetalheAtividade'
 import { FormAtividade } from '@/pages/atividades/FormAtividade'
 import { Configuracoes } from '@/pages/Configuracoes'
 import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
+import { Financas } from '@/pages/financas/Financas'
+import { FormDespesa } from '@/pages/financas/FormDespesa'
 import { Leite } from '@/pages/leite/Leite'
 import { DetalheItem } from '@/pages/estoque/DetalheItem'
 import { Estoque } from '@/pages/estoque/Estoque'
@@ -95,7 +96,23 @@ export const rotas = [
         path: 'financas',
         element: (
           <ExigePapel papeis={['master', 'admin']}>
-            <PaginaEmConstrucao titulo="Finanças" etapa="Etapa 12" />
+            <Financas />
+          </ExigePapel>
+        ),
+      },
+      {
+        path: 'financas/nova',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormDespesa />
+          </ExigePapel>
+        ),
+      },
+      {
+        path: 'financas/:id',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormDespesa />
           </ExigePapel>
         ),
       },

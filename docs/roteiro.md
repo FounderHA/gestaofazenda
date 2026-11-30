@@ -18,7 +18,7 @@ Cada etapa termina com PR revisado e funcionando em `staging`.
 | 9     | Estoque                    | Itens, fornecedores, entradas, saídas, ajustes, alertas                                                                              | ✅     |
 | 10    | Leite                      | Lançamento diário, montante, zerar (venda/perda), estimativa                                                                         | ✅     |
 | 11    | Dashboard                  | Contadores, pendências, alertas, leite, partos previstos                                                                             | ✅     |
-| 12    | Finanças                   | Despesas por categoria e competência                                                                                                 | ⬜     |
+| 12    | Finanças                   | Despesas por categoria e competência                                                                                                 | ✅     |
 | 13    | Histórico (log)            | Tela de log com filtros                                                                                                              | ⬜     |
 | 13B   | Revisão geral              | Revisão de todas as funcionalidades com o dono; mudanças pedidas por ele implementadas antes da importação                           | ⬜     |
 | 14    | Importação inicial         | Planilha modelo e importação dos ~350 animais                                                                                        | ⬜     |
