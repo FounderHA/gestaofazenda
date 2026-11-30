@@ -1023,6 +1023,78 @@ export type Database = {
         }
         Relationships: []
       }
+      task_materials: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          farm_id: string
+          id: string
+          quantity: number
+          stock_item_id: string | null
+          task_id: string
+          unit_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          farm_id: string
+          id?: string
+          quantity: number
+          stock_item_id?: string | null
+          task_id: string
+          unit_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          farm_id?: string
+          id?: string
+          quantity?: number
+          stock_item_id?: string | null
+          task_id?: string
+          unit_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'task_materials_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_materials_stock_item_id_fkey'
+            columns: ['stock_item_id']
+            isOneToOne: false
+            referencedRelation: 'stock_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_materials_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_materials_unit_id_fkey'
+            columns: ['unit_id']
+            isOneToOne: false
+            referencedRelation: 'units'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       task_photos: {
         Row: {
           created_at: string

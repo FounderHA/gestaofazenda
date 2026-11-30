@@ -16,6 +16,16 @@ import {
   type Prioridade,
 } from '@/lib/atividades'
 import { formatarCodigo } from '@/lib/codigo-animal'
+import { listarItens, listarUnidades, type Item, type OpcaoLista } from '@/lib/estoque'
+import {
+  listarMateriais,
+  paraLinha,
+  salvarMateriais,
+  validarLinhas,
+  type LinhaMaterial,
+  type Material,
+} from '@/lib/materiais'
+import { CampoMateriais } from '@/components/atividades/CampoMateriais'
 import { listarAnimais, rotuloAnimal, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
@@ -40,15 +50,30 @@ export function FormAtividade() {
   })
   const [pessoas, setPessoas] = useState<Pessoa[]>([])
   const [animais, setAnimais] = useState<Animal[]>([])
+  const [itens, setItens] = useState<Item[]>([])
+  const [unidades, setUnidades] = useState<OpcaoLista[]>([])
+  const [materiaisAntes, setMateriaisAntes] = useState<Material[]>([])
+  const [materiais, setMateriais] = useState<LinhaMaterial[]>([])
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([listarPessoas(fazendaId), listarAnimais(fazendaId), id ? obterAtividade(id) : null])
-      .then(([p, a, atual]) => {
+    Promise.all([
+      listarPessoas(fazendaId),
+      listarAnimais(fazendaId),
+      id ? obterAtividade(id) : null,
+      listarItens(fazendaId),
+      listarUnidades(),
+      id ? listarMateriais(id) : [],
+    ])
+      .then(([p, a, atual, it, un, mat]) => {
         setPessoas(p)
         setAnimais(a.filter((x) => x.situacao === 'na_fazenda'))
+        setItens(it)
+        setUnidades(un)
+        setMateriaisAntes(mat)
+        setMateriais(mat.map(paraLinha))
         if (atual) {
           const t = atual.atividade
           setDados({
@@ -71,13 +96,27 @@ export function FormAtividade() {
   async function salvar(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    const problema = validarLinhas(materiais)
+    if (problema) {
+      setErro(problema)
+      return
+    }
     setSalvando(true)
+    let destino = id
     try {
-      const destino = editando ? id! : await criarAtividade(fazendaId, dados)
+      destino = editando ? id! : await criarAtividade(fazendaId, dados)
       if (editando) await editarAtividade(id!, dados)
+      await salvarMateriais(fazendaId, destino, materiais, materiaisAntes)
       navegar(`/atividades/${destino}`, { replace: true })
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      const mensagem = e instanceof Error ? e.message : 'Não foi possível salvar.'
+      if (!editando && destino) {
+        // A atividade foi criada; só os materiais falharam.
+        alert(`A atividade foi criada, mas os materiais não: ${mensagem}`)
+        navegar(`/atividades/${destino}`, { replace: true })
+        return
+      }
+      setErro(mensagem)
       setSalvando(false)
     }
   }
@@ -175,6 +214,8 @@ export function FormAtividade() {
             </Select>
           </Campo>
         </div>
+
+        <CampoMateriais linhas={materiais} mudar={setMateriais} itens={itens} unidades={unidades} />
 
         {erro && (
           <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">

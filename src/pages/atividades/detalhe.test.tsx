@@ -9,6 +9,18 @@ vi.mock('@/lib/atividades', async (original) => {
   return { ...real, obterAtividade: vi.fn(), registrar: vi.fn(), registrarExecucao: vi.fn() }
 })
 
+vi.mock('@/lib/materiais', async (original) => {
+  const real = await original<typeof import('@/lib/materiais')>()
+  return {
+    ...real,
+    listarMateriais: vi
+      .fn()
+      .mockResolvedValue([
+        { id: 'm1', itemId: 'i1', nome: 'Arame', quantidade: 50, unidade: 'm', unidadeId: null, saldo: 30 },
+      ]),
+  }
+})
+
 const ATIVIDADE: atividades.Atividade = {
   id: 't1',
   titulo: 'Consertar a cerca',
@@ -36,6 +48,15 @@ async function abrirRegistro() {
   await user.type(screen.getByLabelText('O que foi feito'), 'Troquei 3 mourões')
   return user
 }
+
+describe('materiais', () => {
+  it('lista os materiais e avisa quando o estoque não basta', async () => {
+    renderizarApp(sessaoLogada(), '/atividades/t1')
+    expect(await screen.findByText('Arame')).toBeInTheDocument()
+    expect(screen.getByText('50 m')).toBeInTheDocument()
+    expect(screen.getByText(/No estoque: 30 m \(não é suficiente\)/)).toBeInTheDocument()
+  })
+})
 
 describe('registrar execução', () => {
   it('não tem mais o botão "Marcar como concluída"', async () => {

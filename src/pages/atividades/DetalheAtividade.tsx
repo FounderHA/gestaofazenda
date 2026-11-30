@@ -36,6 +36,7 @@ import {
 } from '@/lib/atividades'
 import { dataHoraBR } from '@/lib/auditoria'
 import { formatarCodigo } from '@/lib/codigo-animal'
+import { listarMateriais, textoQuantidade, type Material } from '@/lib/materiais'
 import { dataBR } from '@/lib/rebanho'
 
 const REGISTRO: Record<TipoRegistro, { rotulo: string; icone: typeof Check }> = {
@@ -64,6 +65,7 @@ export function DetalheAtividade() {
   const [dados, setDados] = useState<{ atividade: Atividade; registros: Registro[] } | null | undefined>(
     undefined,
   )
+  const [materiais, setMateriais] = useState<Material[]>([])
   const [acao, setAcao] = useState<Acao>(null)
   const [texto, setTexto] = useState('')
   const [fotos, setFotos] = useState<File[]>([])
@@ -76,8 +78,12 @@ export function DetalheAtividade() {
 
   useEffect(() => {
     let ativo = true
-    obterAtividade(id!)
-      .then((d) => ativo && setDados(d))
+    Promise.all([obterAtividade(id!), listarMateriais(id!).catch(() => [])])
+      .then(([d, m]) => {
+        if (!ativo) return
+        setDados(d)
+        setMateriais(m)
+      })
       .catch(() => ativo && setDados(null))
     return () => {
       ativo = false
@@ -198,6 +204,34 @@ export function DetalheAtividade() {
           </p>
         )}
       </header>
+
+      {materiais.length > 0 && (
+        <Secao titulo="Materiais necessários" total={materiais.length}>
+          <ul className="bg-card divide-y rounded-xl border">
+            {materiais.map((m) => {
+              const falta = aberta && m.saldo !== null && m.saldo < m.quantidade
+              return (
+                <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block font-medium">{m.nome}</span>
+                    {m.saldo !== null && aberta && (
+                      <span
+                        className={
+                          falta ? 'text-alerta text-sm font-medium' : 'text-muted-foreground text-sm'
+                        }
+                      >
+                        No estoque: {textoQuantidade({ quantidade: m.saldo, unidade: m.unidade })}
+                        {falta ? ' (não é suficiente)' : ''}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums">{textoQuantidade(m)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Secao>
+      )}
 
       {aberta && (
         <Secao titulo="O que fazer agora">

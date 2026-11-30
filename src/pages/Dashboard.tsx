@@ -12,6 +12,12 @@ import { Secao } from '@/components/ui/secao'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
+import {
+  itensEmFalta,
+  listarMateriaisPendentes,
+  textoQuantidade,
+  type MaterialPendente,
+} from '@/lib/materiais'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
@@ -40,6 +46,7 @@ interface Dados {
   partos: PartoPrevisto[]
   atividades: Atividade[]
   estoque: Item[]
+  materiais: MaterialPendente[]
   diasOrdenha: number[]
   montante: number
 }
@@ -56,15 +63,16 @@ export function Dashboard() {
   const [falhou, setFalhou] = useState(false)
 
   const carregar = useCallback(async () => {
-    const [animais, partos, atividades, itens, dias, montante] = await Promise.allSettled([
+    const [animais, partos, atividades, itens, dias, montante, materiais] = await Promise.allSettled([
       listarAnimais(fazendaId),
       proximosPartos(fazendaId, 30),
       listarAtividades(fazendaId),
       listarItens(fazendaId),
       obterDiasOrdenha(fazendaId),
       obterMontante(fazendaId),
+      listarMateriaisPendentes(fazendaId),
     ])
-    const todos = [animais, partos, atividades, itens, dias, montante]
+    const todos = [animais, partos, atividades, itens, dias, montante, materiais]
     return {
       falhou: todos.some((x) => x.status === 'rejected'),
       dados: {
@@ -74,6 +82,7 @@ export function Dashboard() {
         estoque: valor(itens, []).filter((i) => alerta(i) !== null),
         diasOrdenha: valor(dias, [0, 1, 2, 3, 4, 5, 6]),
         montante: valor(montante, 0),
+        materiais: valor(materiais, []),
       },
     }
   }, [fazendaId])
@@ -101,6 +110,8 @@ export function Dashboard() {
   const animais = dados?.animais ?? []
   const partos = dados?.partos ?? []
   const estoque = dados?.estoque ?? []
+  const materiais = dados?.materiais ?? []
+  const emFalta = itensEmFalta(materiais)
   const ativos = animais.filter((a) => a.situacao === 'na_fazenda')
   const porEstado = (estado: string) => ativos.filter((a) => a.estado === estado).length
   const abertas = dados?.atividades ?? []
@@ -219,6 +230,43 @@ export function Dashboard() {
           )}
         </Secao>
       </div>
+
+      {materiais.length > 0 && (
+        <Secao titulo="Materiais para as atividades" total={materiais.length} linkPara="/atividades">
+          <ul className="bg-card divide-y rounded-xl border">
+            {materiais.slice(0, 8).map((m) => {
+              const falta = m.itemId !== null && emFalta.has(m.itemId)
+              return (
+                <li key={m.id}>
+                  <Link
+                    to={`/atividades/${m.atividade.id}`}
+                    className="hover:bg-muted flex items-baseline justify-between gap-3 px-4 py-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">{m.nome}</span>
+                      <span className="text-muted-foreground block truncate text-sm">
+                        {m.atividade.titulo}
+                      </span>
+                      {m.saldo !== null && (
+                        <span
+                          className={cn(
+                            'block text-sm',
+                            falta ? 'text-alerta font-medium' : 'text-muted-foreground',
+                          )}
+                        >
+                          No estoque: {textoQuantidade({ quantidade: m.saldo, unidade: m.unidade })}
+                          {falta ? ' — falta' : ''}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums">{textoQuantidade(m)}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Secao>
+      )}
 
       <Secao titulo="Próximos partos (30 dias)" total={carregando ? undefined : partos.length}>
         {carregando ? (
