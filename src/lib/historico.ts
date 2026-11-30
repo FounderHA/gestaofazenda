@@ -27,7 +27,11 @@ export const MODULOS: { chave: Modulo; rotulo: string; tabelas?: string[] }[] = 
     rotulo: 'Rebanho',
     tabelas: ['animals', 'animal_events', 'animal_photos', 'owners', 'semen', 'breeds'],
   },
-  { chave: 'atividades', rotulo: 'Atividades', tabelas: ['tasks', 'task_updates', 'task_photos'] },
+  {
+    chave: 'atividades',
+    rotulo: 'Atividades',
+    tabelas: ['tasks', 'task_updates', 'task_photos', 'task_materials'],
+  },
   { chave: 'leite', rotulo: 'Leite', tabelas: ['milk_entries'] },
   {
     chave: 'estoque',
@@ -232,6 +236,7 @@ const ROTULOS: Record<string, string> = {
   ideal_qty: 'Estoque ideal',
   sex: 'Sexo',
   is_matrix: 'Matriz',
+  stock_item_id: 'Item do estoque',
   birth_date: 'Nascimento',
   breed_id: 'Raça',
   owner_id: 'Proprietário',
@@ -286,6 +291,8 @@ function reais(n: number) {
 
 function mudancas(tabela: string, antes: Json, depois: Json, nomes: Nomes): Mudanca[] {
   const rotulos: Record<string, string> = { ...ROTULOS, status: tabela === 'tasks' ? 'Status' : 'Situação' }
+  // Nos itens do estoque, a quantidade muda a cada movimentação (já registrada à parte).
+  if (tabela === 'task_materials') rotulos.quantity = 'Quantidade'
   return Object.keys(rotulos)
     .filter((c) => c in depois && JSON.stringify(antes[c]) !== JSON.stringify(depois[c]))
     .map((c) => ({
@@ -406,6 +413,19 @@ export function descrever(l: Linha, nomes: Nomes): Entrada | null {
     case 'task_photos':
       frase = novo ? `adicionou foto em ${tarefa}` : `removeu uma foto de ${tarefa}`
       break
+    case 'task_materials': {
+      const material = d.stock_item_id
+        ? nomeDe(d, nomes, 'stock_item_id', 'um item')
+        : (texto(d.description) ?? 'um material')
+      const qtd = Number(d.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+      frase =
+        l.operation === 'DELETE'
+          ? `removeu o material ${material} de ${tarefa}`
+          : novo
+            ? `incluiu o material ${material} (${qtd}) em ${tarefa}`
+            : `alterou o material ${material} de ${tarefa}`
+      break
+    }
     case 'milk_entries': {
       const litros = Math.abs(Number(d.liters))
       const dia = typeof d.occurred_on === 'string' ? ` (dia ${dataBR(d.occurred_on)})` : ''

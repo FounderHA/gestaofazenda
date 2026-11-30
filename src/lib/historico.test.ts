@@ -49,6 +49,39 @@ describe('histórico', () => {
     expect(saida.nota).toBe('Trato')
   })
 
+  it('descreve os materiais da atividade', () => {
+    const incluiu = descrever(
+      linha({
+        table_name: 'task_materials',
+        new_data: { task_id: 't1', stock_item_id: 'i1', quantity: 200 },
+      }),
+      new Map([...nomes, ['t1', '“Comprar sal”']]),
+    )!
+    expect(incluiu.modulo).toBe('atividades')
+    expect(incluiu.texto).toBe('incluiu o material Ração 22% (200) em “Comprar sal”')
+
+    const removeu = descrever(
+      linha({
+        table_name: 'task_materials',
+        operation: 'DELETE',
+        old_data: { task_id: 't1', description: 'Grampos', quantity: 2 },
+      }),
+      new Map([...nomes, ['t1', '“Comprar sal”']]),
+    )!
+    expect(removeu.texto).toBe('removeu o material Grampos de “Comprar sal”')
+
+    const estoque = descrever(
+      linha({
+        table_name: 'stock_items',
+        operation: 'UPDATE',
+        old_data: { name: 'Ração', quantity: 10 },
+        new_data: { name: 'Ração', quantity: 5 },
+      }),
+      nomes,
+    )
+    expect(estoque).toBeNull()
+  })
+
   it('mostra o que mudou e a exclusão com motivo', () => {
     const antes = {
       description: 'Luz',

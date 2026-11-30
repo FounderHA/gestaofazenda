@@ -142,3 +142,9 @@ from (values
   ((current_date - interval '2 months')::date, 'Salário do vaqueiro', 'Mão de obra', 2400.00),
   ((current_date - interval '2 months')::date, 'Conserto da ordenhadeira', 'Manutenção', 1150.00)
 ) as d (pago, descricao, categoria, valor);
+
+-- Materiais das atividades (Etapa 13B)
+insert into public.task_materials (farm_id, task_id, stock_item_id, description, unit_id, quantity) values
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000003', null, null, 120),
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', null, 'Grampos para cerca', (select id from public.units where name = 'Kg'), 2),
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', null, null, 200);
