@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeftRight, ChevronRight, LogOut, Monitor, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight, History, LogOut, Monitor, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { Link } from 'react-router'
 import { usePreferencias } from '@/app/PreferenciasProvider'
 import { useSessaoLogada } from '@/app/sessao'
@@ -70,6 +70,20 @@ export function Configuracoes() {
           <span className="flex-1">
             <span className="block font-semibold">Painel do Master</span>
             <span className="text-muted-foreground text-sm">Contas, acessos e fazendas</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-5" aria-hidden />
+        </Link>
+      )}
+
+      {fazendaAtiva && fazendaAtiva.papel !== 'operator' && (
+        <Link
+          to="/historico"
+          className="bg-card hover:bg-muted mt-4 flex min-h-16 items-center gap-3 rounded-xl border px-4 transition-colors"
+        >
+          <History className="size-6" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-semibold">Histórico</span>
+            <span className="text-muted-foreground text-sm">Quem fez o quê e quando</span>
           </span>
           <ChevronRight className="text-muted-foreground size-5" aria-hidden />
         </Link>
