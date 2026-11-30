@@ -5,12 +5,15 @@ import { useSessao } from '@/app/sessao'
 import { FundoFazenda } from '@/components/layout/FundoFazenda'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { esquecerLogin, lembrarLogin, lerLoginLembrado } from '@/lib/lembrarLogin'
 
 /** Tela de login (e-mail e senha). Contas são criadas pelo Master. */
 export function Entrar() {
   const sessao = useSessao()
-  const [email, setEmail] = useState('')
-  const [senha, setSenha] = useState('')
+  const [lembrado] = useState(lerLoginLembrado)
+  const [email, setEmail] = useState(lembrado?.email ?? '')
+  const [senha, setSenha] = useState(lembrado?.senha ?? '')
+  const [lembrar, setLembrar] = useState(lembrado !== null)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -23,7 +26,12 @@ export function Entrar() {
     setEnviando(true)
     const resultado = await sessao.entrar(email, senha)
     setEnviando(false)
-    if (!resultado.ok) setErro(resultado.mensagem)
+    if (!resultado.ok) {
+      setErro(resultado.mensagem)
+      return
+    }
+    if (lembrar) lembrarLogin({ email, senha })
+    else esquecerLogin()
   }
 
   const desabilitado = enviando || sessao.estado !== 'deslogado'
@@ -62,6 +70,19 @@ export function Entrar() {
             onChange={(e) => setSenha(e.target.value)}
           />
         </div>
+
+        <label className="flex cursor-pointer items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="accent-primary size-5 shrink-0"
+            checked={lembrar}
+            onChange={(e) => {
+              setLembrar(e.target.checked)
+              if (!e.target.checked) esquecerLogin()
+            }}
+          />
+          Lembrar e-mail e senha neste aparelho
+        </label>
 
         {erro && (
           <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">

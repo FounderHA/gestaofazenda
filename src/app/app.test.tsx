@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { lerLoginLembrado } from '@/lib/lembrarLogin'
 import { FAZENDA_A, FAZENDA_B, renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
 describe('app (logado)', () => {
@@ -86,6 +87,37 @@ describe('login', () => {
 
     expect(entrar).toHaveBeenCalledWith('ana@teste.local', 'errada123')
     expect(within(screen.getByRole('alert')).getByText('E-mail ou senha incorretos.')).toBeInTheDocument()
+  })
+
+  it('com "Lembrar" marcado, guarda e-mail e senha e preenche na próxima vez', async () => {
+    const entrar = vi.fn().mockResolvedValue({ ok: true })
+    renderizarApp({ estado: 'deslogado', entrar }, '/entrar')
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('E-mail'), 'ana@teste.local')
+    await user.type(screen.getByLabelText('Senha'), 'certa123')
+    await user.click(screen.getByLabelText(/Lembrar e-mail e senha/))
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(lerLoginLembrado()).toEqual({ email: 'ana@teste.local', senha: 'certa123' })
+    cleanup()
+
+    renderizarApp({ estado: 'deslogado', entrar }, '/entrar')
+    expect(screen.getByLabelText('E-mail')).toHaveValue('ana@teste.local')
+    expect(screen.getByLabelText('Senha')).toHaveValue('certa123')
+    expect(screen.getByLabelText(/Lembrar e-mail e senha/)).toBeChecked()
+
+    await user.click(screen.getByLabelText(/Lembrar e-mail e senha/))
+    expect(lerLoginLembrado()).toBeNull()
+  })
+
+  it('sem "Lembrar" marcado, não guarda nada', async () => {
+    const entrar = vi.fn().mockResolvedValue({ ok: true })
+    renderizarApp({ estado: 'deslogado', entrar }, '/entrar')
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('E-mail'), 'ana@teste.local')
+    await user.type(screen.getByLabelText('Senha'), 'certa123')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(entrar).toHaveBeenCalled()
+    expect(lerLoginLembrado()).toBeNull()
   })
 
   it('enquanto verifica a sessão, mostra o carregamento', () => {
