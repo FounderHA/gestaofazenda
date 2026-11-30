@@ -48,6 +48,12 @@ const REGISTRO: Record<TipoRegistro, { rotulo: string; icone: typeof Check }> = 
 }
 
 type Acao = 'execucao' | 'recusa' | 'cancelamento' | null
+type Situacao = 'em_andamento' | 'concluida'
+
+const SITUACOES: { valor: Situacao; rotulo: string; dica: string }[] = [
+  { valor: 'em_andamento', rotulo: 'Em andamento', dica: 'Ainda falta terminar.' },
+  { valor: 'concluida', rotulo: 'Concluída', dica: 'Terminou. Vai para o Administrador confirmar.' },
+]
 
 export function DetalheAtividade() {
   const { id } = useParams()
@@ -61,6 +67,7 @@ export function DetalheAtividade() {
   const [acao, setAcao] = useState<Acao>(null)
   const [texto, setTexto] = useState('')
   const [fotos, setFotos] = useState<File[]>([])
+  const [situacao, setSituacao] = useState<Situacao | null>(null)
   const [progresso, setProgresso] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -92,12 +99,28 @@ export function DetalheAtividade() {
             `A execução foi registrada, mas ${falhas === 1 ? '1 foto não pôde' : `${falhas} fotos não puderam`} ser enviada(s).`,
           )
         }
+        if (situacao === 'concluida') {
+          try {
+            await registrar(fazendaId, id!, 'conclusao')
+          } catch (e) {
+            // A execução já foi salva: recarrega para não registrar de novo.
+            setAcao(null)
+            setTexto('')
+            setFotos([])
+            setSituacao(null)
+            recarregar()
+            throw new Error(
+              `A execução foi registrada, mas não deu para marcar como concluída: ${e instanceof Error ? e.message : 'tente de novo.'}`,
+            )
+          }
+        }
       } else {
         await registrar(fazendaId, id!, tipo, obs)
       }
       setAcao(null)
       setTexto('')
       setFotos([])
+      setSituacao(null)
       recarregar()
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
@@ -196,12 +219,40 @@ export function DetalheAtividade() {
                 setAcao(null)
                 setErro(null)
                 setFotos([])
+                setSituacao(null)
               }}
               aoEnviar={() => void executar(acao, texto)}
               progresso={progresso}
+              pronto={acao !== 'execucao' || situacao !== null}
             >
               {acao === 'execucao' && (
-                <EscolherFotos arquivos={fotos} mudar={setFotos} desativado={enviando} />
+                <>
+                  <EscolherFotos arquivos={fotos} mudar={setFotos} desativado={enviando} />
+                  <fieldset className="space-y-2">
+                    <legend className="mb-1.5 text-sm font-medium">Como ficou a atividade?</legend>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {SITUACOES.map((s) => (
+                        <label
+                          key={s.valor}
+                          className="bg-background has-checked:border-primary has-checked:ring-primary has-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-md border p-3 has-checked:ring-1 has-focus-visible:ring-2"
+                        >
+                          <input
+                            type="radio"
+                            name="situacao"
+                            className="accent-primary mt-0.5 size-5 shrink-0"
+                            checked={situacao === s.valor}
+                            onChange={() => setSituacao(s.valor)}
+                            disabled={enviando}
+                          />
+                          <span>
+                            <span className="block font-medium">{s.rotulo}</span>
+                            <span className="text-muted-foreground block text-sm">{s.dica}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </>
               )}
             </FormTexto>
           ) : (
@@ -213,14 +264,9 @@ export function DetalheAtividade() {
               )}
               <div className="flex flex-wrap gap-2">
                 {(a.status === 'pendente' || a.status === 'em_andamento') && (
-                  <>
-                    <Botao icone={Hammer} onClick={() => setAcao('execucao')}>
-                      Registrar execução
-                    </Botao>
-                    <Botao icone={CheckCheck} onClick={() => void executar('conclusao')} disabled={enviando}>
-                      Marcar como concluída
-                    </Botao>
-                  </>
+                  <Botao icone={Hammer} onClick={() => setAcao('execucao')}>
+                    Registrar execução
+                  </Botao>
                 )}
                 {a.status === 'em_andamento' && (
                   <Botao icone={Pause} onClick={() => void executar('pausa')} disabled={enviando}>
@@ -365,6 +411,7 @@ function FormTexto({
   aoFechar,
   aoEnviar,
   progresso,
+  pronto = true,
   children,
 }: {
   titulo: string
@@ -376,6 +423,8 @@ function FormTexto({
   aoFechar: () => void
   aoEnviar: () => void
   progresso?: string | null
+  /** Falta algo além do texto (ex.: escolher a situação)? */
+  pronto?: boolean
   children?: ReactNode
 }) {
   return (
@@ -414,7 +463,7 @@ function FormTexto({
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={enviando || !texto.trim()}>
+        <Button type="submit" disabled={enviando || !texto.trim() || !pronto}>
           <CircleDot aria-hidden />
           {enviando ? (progresso ?? 'Salvando…') : 'Salvar'}
         </Button>
