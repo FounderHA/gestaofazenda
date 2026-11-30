@@ -1253,6 +1253,24 @@ export type Database = {
       }
     }
     Views: {
+      history: {
+        Row: {
+          details: Json | null
+          event_type: string | null
+          farm_id: string | null
+          id: number | null
+          new_data: Json | null
+          occurred_at: string | null
+          old_data: Json | null
+          operation: string | null
+          record_id: string | null
+          source: string | null
+          table_name: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       semen_balance: {
         Row: {
           doses_left: number | null

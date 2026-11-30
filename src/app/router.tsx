@@ -9,6 +9,7 @@ import { Dashboard } from '@/pages/Dashboard'
 import { Entrar } from '@/pages/Entrar'
 import { Financas } from '@/pages/financas/Financas'
 import { FormDespesa } from '@/pages/financas/FormDespesa'
+import { Historico } from '@/pages/Historico'
 import { Leite } from '@/pages/leite/Leite'
 import { DetalheItem } from '@/pages/estoque/DetalheItem'
 import { Estoque } from '@/pages/estoque/Estoque'
@@ -113,6 +114,14 @@ export const rotas = [
         element: (
           <ExigePapel papeis={['master', 'admin']}>
             <FormDespesa />
+          </ExigePapel>
+        ),
+      },
+      {
+        path: 'historico',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <Historico />
           </ExigePapel>
         ),
       },
