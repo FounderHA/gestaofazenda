@@ -7,7 +7,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(22);
+select plan(24);
 
 create schema testes_rebanho;
 grant usage on schema testes_rebanho to authenticated;
@@ -92,6 +92,15 @@ select lives_ok(
     values ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000d1', 'ZWTQHN3', 'femea',
             '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2')$$,
   'Bezerra com mãe e pai da fazenda'
+);
+select lives_ok(
+  $$update public.animals set is_matrix = true where id = '00000000-0000-0000-0000-0000000000e2'$$,
+  'Admin marca um macho como matriz'
+);
+select is(
+  (select is_matrix from public.animals where id = '00000000-0000-0000-0000-0000000000e2'),
+  true,
+  'Matriz gravada'
 );
 select throws_ok(
   $$insert into public.animals (farm_id, code, sex) values ('00000000-0000-0000-0000-0000000000d2', 'DXPQ1AY', 'femea')$$,

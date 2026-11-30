@@ -24,6 +24,7 @@ const VAZIO: DadosAnimal = {
   marcacao: '',
   nome: '',
   sexo: 'femea',
+  matriz: false,
   racaId: '',
   proprietarioId: '',
   nascimento: '',
@@ -90,6 +91,7 @@ export function FormAnimal() {
             marcacao: atual.marcacao ?? '',
             nome: atual.nome ?? '',
             sexo: atual.sexo,
+            matriz: atual.matriz,
             racaId: atual.raca?.id ?? '',
             proprietarioId: atual.proprietario?.id ?? '',
             nascimento: atual.nascimento ?? '',
@@ -185,6 +187,21 @@ export function FormAnimal() {
             ))}
           </div>
         </fieldset>
+
+        <label className="bg-card has-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-md border p-3 has-focus-visible:ring-2">
+          <input
+            type="checkbox"
+            className="accent-primary mt-0.5 size-5 shrink-0"
+            checked={dados.matriz}
+            onChange={(e) => mudar('matriz', e.target.checked)}
+          />
+          <span>
+            <span className="block font-medium">Matriz</span>
+            <span className="text-muted-foreground block text-sm">
+              Animal usado na reprodução. Vale para fêmea e macho.
+            </span>
+          </span>
+        </label>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Campo id="marcacao" rotulo="Número de marcação" dica="Opcional. Único na fazenda.">

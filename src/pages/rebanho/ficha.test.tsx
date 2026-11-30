@@ -18,6 +18,7 @@ const base = {
   proprietario: null,
   nascimento: null,
   leite: null,
+  matriz: false,
   maeId: null,
   paiId: null,
   paiSemen: null,

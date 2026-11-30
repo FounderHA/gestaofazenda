@@ -109,6 +109,7 @@ export function FichaAnimal() {
           {animal.estado && animal.situacao === 'na_fazenda' && (
             <Pilula tom={TOM_ESTADO[animal.estado]}>{NOME_ESTADO[animal.estado]}</Pilula>
           )}
+          {animal.matriz && <Pilula tom="destaque">Matriz</Pilula>}
         </div>
       </header>
 
@@ -124,6 +125,7 @@ export function FichaAnimal() {
       <Secao titulo="Dados">
         <dl className="bg-card grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border p-4 sm:grid-cols-3">
           <Dado rotulo="Sexo">{NOME_SEXO[animal.sexo]}</Dado>
+          <Dado rotulo="Matriz">{animal.matriz ? 'Sim' : 'Não'}</Dado>
           <Dado rotulo="Raça">{animal.raca?.nome ?? '—'}</Dado>
           <Dado rotulo="Proprietário">{animal.proprietario?.nome ?? '—'}</Dado>
           <Dado rotulo="Nascimento">
