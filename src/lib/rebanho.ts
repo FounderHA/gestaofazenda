@@ -32,6 +32,8 @@ export interface Animal {
   marcacao: string | null
   nome: string | null
   sexo: Sexo
+  /** Matriz (reprodução): fêmea ou macho. */
+  matriz: boolean
   raca: Opcao | null
   proprietario: Opcao | null
   nascimento: string | null
@@ -45,7 +47,7 @@ export interface Animal {
 }
 
 const CAMPOS =
-  'id, code, marking_number, name, sex, birth_date, status, repro_status, milk_avg_l, mother_id, father_id, father_semen_id, breeds(id, name), owners(id, name), semen(id, code, bull_name)'
+  'id, code, marking_number, name, sex, is_matrix, birth_date, status, repro_status, milk_avg_l, mother_id, father_id, father_semen_id, breeds(id, name), owners(id, name), semen(id, code, bull_name)'
 
 type Linha = {
   id: string
@@ -53,6 +55,7 @@ type Linha = {
   marking_number: string | null
   name: string | null
   sex: string
+  is_matrix: boolean
   birth_date: string | null
   status: string
   repro_status: string | null
@@ -71,6 +74,7 @@ function paraAnimal(l: Linha): Animal {
     marcacao: l.marking_number,
     nome: l.name,
     sexo: l.sex as Sexo,
+    matriz: l.is_matrix,
     raca: l.breeds ? { id: l.breeds.id, nome: l.breeds.name } : null,
     proprietario: l.owners ? { id: l.owners.id, nome: l.owners.name } : null,
     nascimento: l.birth_date,
@@ -128,6 +132,8 @@ export interface DadosAnimal {
   marcacao: string
   nome: string
   sexo: Sexo
+  /** Matriz (reprodução): fêmea ou macho. */
+  matriz: boolean
   racaId: string
   proprietarioId: string
   nascimento: string
@@ -143,6 +149,7 @@ function paraBanco(d: DadosAnimal) {
     marking_number: vazio(d.marcacao),
     name: vazio(d.nome),
     sex: d.sexo,
+    is_matrix: d.matriz,
     breed_id: vazio(d.racaId),
     owner_id: vazio(d.proprietarioId),
     birth_date: vazio(d.nascimento),

@@ -41,7 +41,12 @@ export function CartaoAnimal({ animal: a, foto }: { animal: Animal; foto?: strin
             <span className="text-muted-foreground hidden shrink-0 text-sm sm:inline">Nº {a.marcacao}</span>
           )}
         </span>
-        {detalhes && <span className="text-muted-foreground block truncate text-sm">{detalhes}</span>}
+        {(detalhes || a.matriz) && (
+          <span className="text-muted-foreground block truncate text-sm">
+            {a.matriz && <span className="text-primary font-semibold">Matriz{detalhes ? ' · ' : ''}</span>}
+            {detalhes}
+          </span>
+        )}
       </span>
       {a.situacao !== 'na_fazenda' ? (
         <Pilula>{NOME_SITUACAO[a.situacao]}</Pilula>

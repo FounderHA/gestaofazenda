@@ -39,6 +39,7 @@ const CAMPOS: Record<string, string> = {
   owner_id: 'Proprietário',
   breed_id: 'Raça',
   sex: 'Sexo',
+  is_matrix: 'Matriz',
   birth_date: 'Nascimento',
   mother_id: 'Mãe',
   father_id: 'Pai',
@@ -110,6 +111,8 @@ export async function listarAlteracoes(
         return `${Number(t).toLocaleString('pt-BR')} L/dia`
       case 'deleted_at':
         return 'sim'
+      case 'is_matrix':
+        return v ? 'sim' : 'não'
       default:
         return t
     }

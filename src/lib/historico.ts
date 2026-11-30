@@ -231,6 +231,7 @@ const ROTULOS: Record<string, string> = {
   min_qty: 'Estoque mínimo',
   ideal_qty: 'Estoque ideal',
   sex: 'Sexo',
+  is_matrix: 'Matriz',
   birth_date: 'Nascimento',
   breed_id: 'Raça',
   owner_id: 'Proprietário',

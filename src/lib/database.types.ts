@@ -198,6 +198,7 @@ export type Database = {
           father_id: string | null
           father_semen_id: string | null
           id: string
+          is_matrix: boolean
           marking_number: string | null
           milk_avg_l: number | null
           mother_id: string | null
@@ -222,6 +223,7 @@ export type Database = {
           father_id?: string | null
           father_semen_id?: string | null
           id?: string
+          is_matrix?: boolean
           marking_number?: string | null
           milk_avg_l?: number | null
           mother_id?: string | null
@@ -245,6 +247,7 @@ export type Database = {
           father_id?: string | null
           father_semen_id?: string | null
           id?: string
+          is_matrix?: boolean
           marking_number?: string | null
           milk_avg_l?: number | null
           mother_id?: string | null

@@ -14,6 +14,7 @@ const base = {
   proprietario: null,
   nascimento: null,
   leite: null,
+  matriz: false,
   maeId: null,
   paiId: null,
   paiSemen: null,
@@ -46,6 +47,7 @@ const ANIMAIS: rebanho.Animal[] = [
     marcacao: null,
     nome: 'Trovão',
     sexo: 'macho',
+    matriz: true,
     situacao: 'na_fazenda',
     estado: null,
   },
@@ -69,7 +71,8 @@ describe('tela do rebanho', () => {
     expect(await screen.findByText('Mimosa')).toBeInTheDocument()
     expect(within(screen.getByRole('button', { name: /Ativos/ })).getByText('3')).toBeInTheDocument()
     expect(within(screen.getByRole('button', { name: /Prenhas/ })).getByText('1')).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /Vendidos/ })).getByText('1')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Matrizes/ })).getByText('1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mortos$/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Rosinha')).not.toBeInTheDocument()
   })
 
@@ -89,9 +92,23 @@ describe('tela do rebanho', () => {
     renderizarApp(sessaoLogada(), '/rebanho')
     const user = userEvent.setup()
     await screen.findByText('Mimosa')
-    await user.click(screen.getByRole('button', { name: /Vendidos/ }))
+    await user.click(screen.getByRole('button', { name: /Matrizes/ }))
+    expect(screen.getByText('Trovão')).toBeInTheDocument()
+    expect(screen.queryByText('Mimosa')).not.toBeInTheDocument()
+  })
+
+  it('vendidos, mortos e desaparecidos ficam numa área à parte', async () => {
+    renderizarApp(sessaoLogada(), '/rebanho')
+    const user = userEvent.setup()
+    await screen.findByText('Mimosa')
+    await user.click(screen.getByRole('button', { name: /desaparecidos \(1\)/ }))
     expect(await screen.findByText('Rosinha')).toBeInTheDocument()
     expect(screen.queryByText('Mimosa')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ativos/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Mortos/ }))
+    expect(screen.queryByText('Rosinha')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Voltar ao rebanho ativo/ }))
+    expect(await screen.findByText('Mimosa')).toBeInTheDocument()
   })
 
   it('Admin vê "Cadastrar animal"; Operador não', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Archive, ArrowLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
@@ -15,6 +15,12 @@ import { cn } from '@/lib/utils'
 /** Atalhos do resumo: cada um é um filtro pronto. */
 const RESUMOS = [
   { chave: 'ativos', rotulo: 'Ativos', filtro: (a: Animal) => a.situacao === 'na_fazenda', cor: '' },
+  {
+    chave: 'matrizes',
+    rotulo: 'Matrizes',
+    filtro: (a: Animal) => a.situacao === 'na_fazenda' && a.matriz,
+    cor: 'border-primary/40 text-primary',
+  },
   {
     chave: 'prenhas',
     rotulo: 'Prenhas',
@@ -33,17 +39,23 @@ const RESUMOS = [
     filtro: (a: Animal) => a.situacao === 'na_fazenda' && a.estado === 'vazia',
     cor: 'border-alerta text-alerta',
   },
-  { chave: 'vendidos', rotulo: 'Vendidos', filtro: (a: Animal) => a.situacao === 'vendida', cor: '' },
-  { chave: 'mortos', rotulo: 'Mortos', filtro: (a: Animal) => a.situacao === 'morta', cor: '' },
+] as const
+
+/** Animais que saíram do rebanho: ficam numa área à parte, para consulta. */
+const SAIDAS = [
+  { chave: 'saidas', rotulo: 'Todos', filtro: (a: Animal) => a.situacao !== 'na_fazenda' },
+  { chave: 'vendidos', rotulo: 'Vendidos', filtro: (a: Animal) => a.situacao === 'vendida' },
+  { chave: 'abatidos', rotulo: 'Abatidos', filtro: (a: Animal) => a.situacao === 'abatida' },
+  { chave: 'mortos', rotulo: 'Mortos', filtro: (a: Animal) => a.situacao === 'morta' },
   {
     chave: 'desaparecidos',
     rotulo: 'Desaparecidos',
     filtro: (a: Animal) => a.situacao === 'desaparecida',
-    cor: '',
   },
 ] as const
 
-type ChaveResumo = (typeof RESUMOS)[number]['chave']
+const TODOS_FILTROS = [...RESUMOS, ...SAIDAS]
+type ChaveResumo = (typeof TODOS_FILTROS)[number]['chave']
 
 function semAcento(texto: string) {
   return texto
@@ -61,7 +73,9 @@ export function Rebanho() {
   const [fotos, setFotos] = useState<Map<string, string>>(new Map())
   const [params, setParams] = useSearchParams()
 
-  const resumo = (params.get('ver') as ChaveResumo | null) ?? 'ativos'
+  const pedido = params.get('ver') as ChaveResumo | null
+  const resumo: ChaveResumo = TODOS_FILTROS.some((r) => r.chave === pedido) ? pedido! : 'ativos'
+  const arquivo = SAIDAS.some((r) => r.chave === resumo)
   const busca = params.get('q') ?? ''
   const sexo = params.get('sexo') ?? ''
   const dono = params.get('dono') ?? ''
@@ -89,7 +103,7 @@ export function Rebanho() {
   }, [fazendaId])
 
   const contagens = useMemo(
-    () => Object.fromEntries(RESUMOS.map((r) => [r.chave, animais?.filter(r.filtro).length ?? 0])),
+    () => Object.fromEntries(TODOS_FILTROS.map((r) => [r.chave, animais?.filter(r.filtro).length ?? 0])),
     [animais],
   )
 
@@ -98,7 +112,7 @@ export function Rebanho() {
 
   const filtrados = useMemo(() => {
     if (!animais) return []
-    const filtroResumo = RESUMOS.find((r) => r.chave === resumo)?.filtro ?? RESUMOS[0].filtro
+    const filtroResumo = TODOS_FILTROS.find((r) => r.chave === resumo)!.filtro
     const termo = semAcento(busca.trim())
     const termoCodigo = normalizarCodigo(busca)
     return animais.filter(
@@ -131,28 +145,75 @@ export function Rebanho() {
         )}
       </div>
 
-      {/* Resumo: cada cartão filtra a lista */}
-      <div className="mt-6 grid grid-cols-4 gap-2 sm:grid-cols-7">
-        {RESUMOS.map((r) => (
+      {arquivo ? (
+        /* Área à parte: animais que saíram do rebanho (consulta) */
+        <div className="mt-6">
           <button
-            key={r.chave}
             type="button"
-            aria-pressed={resumo === r.chave}
-            onClick={() => mudar('ver', r.chave === 'ativos' ? '' : r.chave)}
-            className={cn(
-              'bg-card flex flex-col items-center rounded-xl border-2 px-1 py-2.5 transition-colors',
-              resumo === r.chave
-                ? 'border-primary bg-accent'
-                : cn('hover:bg-muted', r.cor ? r.cor.split(' ')[0] : 'border-border'),
-            )}
+            onClick={() => mudar('ver', '')}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
           >
-            <span className={cn('text-2xl font-bold tabular-nums', r.cor.split(' ')[1])}>
-              {contagens[r.chave]}
-            </span>
-            <span className="text-[0.7rem] font-medium sm:text-xs">{r.rotulo}</span>
+            <ArrowLeft className="size-4" aria-hidden />
+            Voltar ao rebanho ativo
           </button>
-        ))}
-      </div>
+          <h2 className="mt-2 text-lg font-semibold">Saíram do rebanho</h2>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Situação">
+            {SAIDAS.map((r) => (
+              <button
+                key={r.chave}
+                type="button"
+                aria-pressed={resumo === r.chave}
+                onClick={() => mudar('ver', r.chave)}
+                className={cn(
+                  'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
+                  resumo === r.chave
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-card hover:bg-muted',
+                )}
+              >
+                {r.rotulo}
+                <span className="tabular-nums opacity-80">{contagens[r.chave]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Resumo: cada cartão filtra a lista */}
+          <div className="mt-6 grid grid-cols-5 gap-1.5 sm:gap-2">
+            {RESUMOS.map((r) => (
+              <button
+                key={r.chave}
+                type="button"
+                aria-pressed={resumo === r.chave}
+                onClick={() => mudar('ver', r.chave === 'ativos' ? '' : r.chave)}
+                className={cn(
+                  'bg-card flex flex-col items-center rounded-xl border-2 px-1 py-2.5 transition-colors',
+                  resumo === r.chave
+                    ? 'border-primary bg-accent'
+                    : cn('hover:bg-muted', r.cor ? r.cor.split(' ')[0] : 'border-border'),
+                )}
+              >
+                <span className={cn('text-2xl font-bold tabular-nums', r.cor.split(' ')[1])}>
+                  {contagens[r.chave]}
+                </span>
+                <span className="text-[0.625rem] font-medium tracking-tight sm:text-xs sm:tracking-normal">
+                  {r.rotulo}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => mudar('ver', 'saidas')}
+            className="text-muted-foreground hover:text-foreground mt-3 inline-flex items-center gap-1 text-sm"
+          >
+            <Archive className="size-4" aria-hidden />
+            Vendidos, mortos e desaparecidos ({contagens.saidas})
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+        </>
+      )}
 
       {/* Busca e filtros */}
       <div className="mt-6 space-y-3">
@@ -213,7 +274,9 @@ export function Rebanho() {
       {/* Lista */}
       <div className="mt-6 mb-3 flex items-center justify-between gap-2">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-          {RESUMOS.find((r) => r.chave === resumo)?.rotulo}
+          {arquivo && resumo === 'saidas'
+            ? 'Saíram do rebanho'
+            : TODOS_FILTROS.find((r) => r.chave === resumo)?.rotulo}
           <span className="bg-muted text-foreground ml-2 rounded-full px-2 py-0.5 tabular-nums">
             {filtrados.length}
           </span>
