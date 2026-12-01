@@ -52,6 +52,13 @@
                   )
                 }),
               )
+            // Baixa de novo os arquivos do app, trocando qualquer cópia ruim
+            // que o navegador tenha guardado.
+            var arquivos = document.querySelectorAll('script[src], link[rel="stylesheet"][href]')
+            for (var i = 0; i < arquivos.length; i++) {
+              var url = arquivos[i].src || arquivos[i].href
+              tarefas.push(fetch(url, { cache: 'reload' }).catch(function () {}))
+            }
           } catch (e) {}
           Promise.all(tarefas)
             .catch(function () {})
