@@ -16,6 +16,10 @@ export interface Material {
   unidadeId: string | null
   /** Saldo atual no estoque (só para item do estoque). */
   saldo: number | null
+  /** Já foi providenciado (comprado) pelo Admin. */
+  comprado: boolean
+  /** Quem incluiu (id do usuário). */
+  criadoPor: string | null
 }
 
 /** Material pendente para o Início: de atividade ainda por fazer. */
@@ -34,7 +38,7 @@ export interface LinhaMaterial {
 }
 
 const CAMPOS =
-  'id, task_id, stock_item_id, description, quantity, unit_id, units(abbreviation), stock_items(name, quantity, units(abbreviation))'
+  'id, task_id, stock_item_id, description, quantity, unit_id, provided_at, created_by, units(abbreviation), stock_items(name, quantity, units(abbreviation))'
 
 type Linha = {
   id: string
@@ -43,6 +47,8 @@ type Linha = {
   description: string | null
   quantity: number | string
   unit_id: string | null
+  provided_at: string | null
+  created_by: string | null
   units: { abbreviation: string } | null
   stock_items: { name: string; quantity: number | string; units: { abbreviation: string } | null } | null
 }
@@ -56,6 +62,8 @@ function paraMaterial(l: Linha): Material {
     unidade: l.stock_items ? (l.stock_items.units?.abbreviation ?? null) : (l.units?.abbreviation ?? null),
     unidadeId: l.unit_id,
     saldo: l.stock_items ? Number(l.stock_items.quantity) : null,
+    comprado: l.provided_at !== null,
+    criadoPor: l.created_by,
   }
 }
 
@@ -74,12 +82,13 @@ export async function listarMateriais(tarefaId: string): Promise<Material[]> {
   return (data as unknown as Linha[]).map(paraMaterial)
 }
 
-/** Materiais das atividades pendentes ou em andamento da fazenda. */
+/** Materiais que faltam comprar, das atividades pendentes ou em andamento. */
 export async function listarMateriaisPendentes(fazendaId: string): Promise<MaterialPendente[]> {
   const { data, error } = await supabase
     .from('task_materials')
     .select(`${CAMPOS}, tasks!inner(id, title, status, deleted_at)`)
     .eq('farm_id', fazendaId)
+    .is('provided_at', null)
     .in('tasks.status', ['pendente', 'em_andamento'])
     .is('tasks.deleted_at', null)
     .order('created_at')
@@ -171,4 +180,29 @@ export async function salvarMateriais(
       .insert(novas.map((l) => ({ farm_id: fazendaId, task_id: tarefaId, ...paraBanco(l) })))
     if (error) throw traduzir(error)
   }
+}
+
+/** Inclui materiais numa atividade aberta (qualquer pessoa da fazenda). */
+export async function incluirMateriais(fazendaId: string, tarefaId: string, linhas: LinhaMaterial[]) {
+  await salvarMateriais(
+    fazendaId,
+    tarefaId,
+    linhas.map((l) => ({ ...l, id: undefined })),
+  )
+}
+
+/** Admin/Master: marca (ou desmarca) o material como comprado. */
+export async function marcarComprado(id: string, comprado: boolean) {
+  const { error } = await supabase
+    .from('task_materials')
+    .update({ provided_at: comprado ? new Date().toISOString() : null })
+    .eq('id', id)
+  if (error) throw traduzir(error)
+}
+
+/** Remove um material (Admin/Master, ou quem incluiu enquanto não foi comprado). */
+export async function removerMaterial(id: string) {
+  const { data, error } = await supabase.from('task_materials').delete().eq('id', id).select('id')
+  if (error) throw traduzir(error)
+  if (!data?.length) throw new Error('Você não pode remover este material.')
 }

@@ -376,7 +376,8 @@ export function descrever(l: Linha, nomes: Nomes): Entrada | null {
   const removido = l.operation === 'UPDATE' && !antes.deleted_at && Boolean(depois.deleted_at)
   const lista = l.operation === 'UPDATE' ? mudancas(tabela, antes, depois, nomes) : []
   const verbo = novo ? 'cadastrou' : removido ? 'removeu' : 'alterou'
-  if (l.operation === 'UPDATE' && !removido && lista.length === 0) return null
+  const compra = tabela === 'task_materials' && antes.provided_at !== depois.provided_at
+  if (l.operation === 'UPDATE' && !removido && lista.length === 0 && !compra) return null
 
   const animal = nomeDe(d, nomes, 'animal_id', 'um animal')
   const tarefa = nomeDe(d, nomes, 'task_id', 'uma atividade')
@@ -423,7 +424,11 @@ export function descrever(l: Linha, nomes: Nomes): Entrada | null {
           ? `removeu o material ${material} de ${tarefa}`
           : novo
             ? `incluiu o material ${material} (${qtd}) em ${tarefa}`
-            : `alterou o material ${material} de ${tarefa}`
+            : compra
+              ? depois.provided_at
+                ? `marcou como comprado o material ${material} de ${tarefa}`
+                : `desfez a compra do material ${material} de ${tarefa}`
+              : `alterou o material ${material} de ${tarefa}`
       break
     }
     case 'milk_entries': {

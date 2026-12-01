@@ -14,18 +14,20 @@ export function CampoMateriais({
   mudar,
   itens,
   unidades,
+  legenda = 'Materiais necessários (opcional)',
 }: {
   linhas: LinhaMaterial[]
   mudar: (linhas: LinhaMaterial[]) => void
   itens: Item[]
   unidades: OpcaoLista[]
+  legenda?: string
 }) {
   const alterar = (i: number, campos: Partial<LinhaMaterial>) =>
     mudar(linhas.map((l, j) => (j === i ? { ...l, ...campos } : l)))
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">Materiais necessários (opcional)</legend>
+      <legend className="text-sm font-medium">{legenda}</legend>
       {linhas.map((l, i) => {
         const item = itens.find((x) => x.id === l.itemId)
         const n = i + 1

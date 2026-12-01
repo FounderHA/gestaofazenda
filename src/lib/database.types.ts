@@ -1030,6 +1030,8 @@ export type Database = {
           description: string | null
           farm_id: string
           id: string
+          provided_at: string | null
+          provided_by: string | null
           quantity: number
           stock_item_id: string | null
           task_id: string
@@ -1044,6 +1046,8 @@ export type Database = {
           description?: string | null
           farm_id: string
           id?: string
+          provided_at?: string | null
+          provided_by?: string | null
           quantity: number
           stock_item_id?: string | null
           task_id: string
@@ -1057,6 +1061,8 @@ export type Database = {
           description?: string | null
           farm_id?: string
           id?: string
+          provided_at?: string | null
+          provided_by?: string | null
           quantity?: number
           stock_item_id?: string | null
           task_id?: string

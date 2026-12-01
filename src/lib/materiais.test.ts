@@ -9,6 +9,8 @@ const arame: Material = {
   unidade: 'm',
   unidadeId: null,
   saldo: 80,
+  comprado: false,
+  criadoPor: null,
 }
 
 describe('materiais', () => {
