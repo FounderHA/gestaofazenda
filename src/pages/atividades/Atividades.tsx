@@ -5,6 +5,7 @@ import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
+import { faltasPorAtividade, listarMateriaisPendentes } from '@/lib/materiais'
 import { cn } from '@/lib/utils'
 
 type Filtro = {
@@ -37,6 +38,7 @@ export function Atividades() {
   const ehAdmin = papelAtual(sessao) !== 'operator'
   const [lista, setLista] = useState<Atividade[] | null>(null)
   const [erro, setErro] = useState(false)
+  const [faltas, setFaltas] = useState<Map<string, number>>(new Map())
   const [params, setParams] = useSearchParams()
   const filtrosVisiveis = FILTROS.filter((f) => !f.soAdmin || ehAdmin)
   const chave = params.get('ver') ?? 'abertas'
@@ -47,6 +49,10 @@ export function Atividades() {
     listarAtividades(fazendaId)
       .then((l) => ativo && setLista(l))
       .catch(() => ativo && setErro(true))
+    // Selo "Falta material"; se não carregar, a lista aparece sem ele.
+    listarMateriaisPendentes(fazendaId)
+      .then((m) => ativo && setFaltas(faltasPorAtividade(m)))
+      .catch(() => {})
     return () => {
       ativo = false
     }
@@ -121,7 +127,7 @@ export function Atividades() {
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {visiveis.map((a) => (
             <li key={a.id}>
-              <CartaoAtividade atividade={a} />
+              <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} />
             </li>
           ))}
         </ul>

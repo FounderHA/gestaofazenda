@@ -15,6 +15,7 @@ const pilulaVariants = cva(
         sucesso: 'bg-sucesso-suave text-sucesso',
         atencao: 'bg-atencao-suave text-atencao',
         alerta: 'bg-alerta-suave text-alerta',
+        info: 'bg-info-suave text-info',
         destaque: 'bg-primary text-primary-foreground',
       },
     },

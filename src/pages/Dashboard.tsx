@@ -1,4 +1,15 @@
-import { Baby, CircleCheck, Droplets, Hourglass, Milk, Package } from 'lucide-react'
+import {
+  Baby,
+  CircleCheck,
+  ClipboardCheck,
+  ClipboardList,
+  Droplets,
+  Hourglass,
+  Milk,
+  Package,
+  PackageX,
+  TriangleAlert,
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
@@ -8,11 +19,13 @@ import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoItem } from '@/pages/estoque/Estoque'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { Painel } from '@/components/ui/painel'
 import { Secao } from '@/components/ui/secao'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
 import {
+  faltasPorAtividade,
   itensEmFalta,
   listarMateriaisPendentes,
   textoQuantidade,
@@ -50,6 +63,9 @@ interface Dados {
   diasOrdenha: number[]
   montante: number
 }
+
+/** Cartões dentro de um painel: fundo um pouco mais escuro que o painel. */
+const DENTRO = 'bg-background/50'
 
 function valor<T>(x: PromiseSettledResult<T>, padrao: T): T {
   return x.status === 'fulfilled' ? x.value : padrao
@@ -112,6 +128,7 @@ export function Dashboard() {
   const estoque = dados?.estoque ?? []
   const materiais = dados?.materiais ?? []
   const emFalta = itensEmFalta(materiais)
+  const faltas = faltasPorAtividade(materiais)
   const ativos = animais.filter((a) => a.situacao === 'na_fazenda')
   const porEstado = (estado: string) => ativos.filter((a) => a.estado === estado).length
   const abertas = dados?.atividades ?? []
@@ -174,24 +191,29 @@ export function Dashboard() {
       </Secao>
 
       {aguardando.length > 0 && (
-        <Secao
+        <Painel
           titulo="Aguardando sua confirmação"
+          icone={ClipboardCheck}
+          tom="sucesso"
           total={aguardando.length}
           linkPara="/atividades?ver=aguardando"
+          className="mt-10"
         >
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {aguardando.slice(0, 4).map((a) => (
               <li key={a.id}>
-                <CartaoAtividade atividade={a} />
+                <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} className={DENTRO} />
               </li>
             ))}
           </ul>
-        </Secao>
+        </Painel>
       )}
 
-      <div className="md:grid md:grid-cols-2 md:gap-6">
-        <Secao
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-6">
+        <Painel
           titulo="Atividades pendentes"
+          icone={ClipboardList}
+          tom="info"
           total={carregando ? undefined : pendentes.length}
           linkPara="/atividades"
         >
@@ -203,15 +225,17 @@ export function Dashboard() {
             <ul className="grid grid-cols-1 gap-2">
               {pendentes.slice(0, 4).map((a) => (
                 <li key={a.id}>
-                  <CartaoAtividade atividade={a} />
+                  <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} className={DENTRO} />
                 </li>
               ))}
             </ul>
           )}
-        </Secao>
+        </Painel>
 
-        <Secao
+        <Painel
           titulo="Estoque em alerta"
+          icone={TriangleAlert}
+          tom="alerta"
           total={carregando ? undefined : estoque.length}
           linkPara="/estoque?ver=alertas"
         >
@@ -223,29 +247,35 @@ export function Dashboard() {
             <ul className="grid grid-cols-1 gap-2">
               {estoque.slice(0, 4).map((i) => (
                 <li key={i.id}>
-                  <CartaoItem item={i} />
+                  <CartaoItem item={i} className={DENTRO} />
                 </li>
               ))}
             </ul>
           )}
-        </Secao>
+        </Painel>
       </div>
 
       {materiais.length > 0 && (
-        <Secao titulo="Materiais que faltam" total={materiais.length} linkPara="/atividades">
-          <ul className="bg-card divide-y rounded-xl border">
+        <Painel
+          titulo="Materiais que faltam"
+          icone={PackageX}
+          tom="atencao"
+          total={materiais.length}
+          linkPara="/atividades"
+        >
+          <ul className="bg-background/50 divide-y rounded-xl border">
             {materiais.slice(0, 8).map((m) => {
               const falta = m.itemId !== null && emFalta.has(m.itemId)
               return (
                 <li key={m.id}>
                   <Link
                     to={`/atividades/${m.atividade.id}`}
-                    className="hover:bg-muted flex items-baseline justify-between gap-3 px-4 py-3"
+                    className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3"
                   >
                     <span className="min-w-0">
                       <span className="block font-medium">{m.nome}</span>
                       <span className="text-muted-foreground block truncate text-sm">
-                        {m.atividade.titulo}
+                        Atividade: {m.atividade.titulo}
                       </span>
                       {m.saldo !== null && (
                         <span
@@ -259,16 +289,18 @@ export function Dashboard() {
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 font-semibold tabular-nums">{textoQuantidade(m)}</span>
+                    <span className="bg-atencao-suave text-atencao shrink-0 rounded-lg px-2.5 py-1 font-semibold tabular-nums">
+                      {textoQuantidade(m)}
+                    </span>
                   </Link>
                 </li>
               )
             })}
           </ul>
-        </Secao>
+        </Painel>
       )}
 
-      <Secao titulo="Próximos partos (30 dias)" total={carregando ? undefined : partos.length}>
+      <Painel titulo="Próximos partos (30 dias)" icone={Baby} total={carregando ? undefined : partos.length}>
         {carregando ? (
           <EstadoVazio icone={Hourglass} texto="Carregando…" />
         ) : partos.length === 0 ? (
@@ -302,7 +334,7 @@ export function Dashboard() {
             })}
           </ul>
         )}
-      </Secao>
+      </Painel>
     </div>
   )
 }

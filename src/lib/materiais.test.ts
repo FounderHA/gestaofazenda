@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { itensEmFalta, paraLinha, textoQuantidade, validarLinhas, type Material } from '@/lib/materiais'
+import {
+  comRascunho,
+  faltasPorAtividade,
+  itensEmFalta,
+  LINHA_VAZIA,
+  paraLinha,
+  textoQuantidade,
+  validarLinhas,
+  type Material,
+} from '@/lib/materiais'
 
 const arame: Material = {
   id: 'm1',
@@ -42,5 +51,23 @@ describe('materiais', () => {
       unidadeId: '',
       quantidade: '1.250,5',
     })
+  })
+
+  it('conta os materiais que faltam por atividade', () => {
+    const pendente = (id: string, atividade: string) => ({
+      ...arame,
+      id,
+      atividade: { id: atividade, titulo: '' },
+    })
+    const mapa = faltasPorAtividade([pendente('m1', 't1'), pendente('m2', 't1'), pendente('m3', 't2')])
+    expect(mapa.get('t1')).toBe(2)
+    expect(mapa.get('t2')).toBe(1)
+    expect(mapa.get('t3')).toBeUndefined()
+  })
+
+  it('o que foi digitado e não adicionado entra ao salvar', () => {
+    const grampos = { ...LINHA_VAZIA, descricao: 'Grampos', quantidade: '2' }
+    expect(comRascunho([], LINHA_VAZIA)).toEqual([])
+    expect(comRascunho([], grampos)).toEqual([grampos])
   })
 })

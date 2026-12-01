@@ -141,12 +141,15 @@ export function Estoque() {
   )
 }
 
-export function CartaoItem({ item: i }: { item: Item }) {
+export function CartaoItem({ item: i, className }: { item: Item; className?: string }) {
   const a = alerta(i)
   return (
     <Link
       to={`/estoque/${i.id}`}
-      className="bg-card hover:bg-muted flex items-center gap-3 rounded-xl border px-3 py-3 transition-colors"
+      className={cn(
+        'bg-card hover:bg-muted flex items-center gap-3 rounded-xl border px-3 py-3 transition-colors',
+        className,
+      )}
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{i.nome}</span>
