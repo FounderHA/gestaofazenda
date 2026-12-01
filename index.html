@@ -23,6 +23,77 @@
         if (p.fonte) document.documentElement.dataset.fonte = p.fonte
       } catch (e) {}
     </script>
+    <script>
+      // Proteção contra tela branca: se o app não aparecer (cópia velha guardada
+      // no aparelho, arquivo que não carregou, erro ao iniciar), limpa o que foi
+      // guardado e recarrega UMA vez; se ainda assim falhar, mostra um botão.
+      ;(function () {
+        var CHAVE = 'gf:recuperacao'
+        function limparERecarregar() {
+          var tarefas = []
+          try {
+            if (navigator.serviceWorker)
+              tarefas.push(
+                navigator.serviceWorker.getRegistrations().then(function (rs) {
+                  return Promise.all(
+                    rs.map(function (r) {
+                      return r.unregister()
+                    }),
+                  )
+                }),
+              )
+            if (window.caches)
+              tarefas.push(
+                caches.keys().then(function (ns) {
+                  return Promise.all(
+                    ns.map(function (n) {
+                      return caches.delete(n)
+                    }),
+                  )
+                }),
+              )
+            // Baixa de novo os arquivos do app, trocando qualquer cópia ruim
+            // que o navegador tenha guardado.
+            var arquivos = document.querySelectorAll('script[src], link[rel="stylesheet"][href]')
+            for (var i = 0; i < arquivos.length; i++) {
+              var url = arquivos[i].src || arquivos[i].href
+              tarefas.push(fetch(url, { cache: 'reload' }).catch(function () {}))
+            }
+          } catch (e) {}
+          Promise.all(tarefas)
+            .catch(function () {})
+            .then(function () {
+              location.reload()
+            })
+        }
+        window.__gfLimparERecarregar = limparERecarregar
+        function conferir() {
+          var raiz = document.getElementById('root')
+          if (raiz && raiz.childElementCount > 0) {
+            try {
+              sessionStorage.removeItem(CHAVE)
+            } catch (e) {}
+            return
+          }
+          var jaTentou = false
+          try {
+            jaTentou = sessionStorage.getItem(CHAVE) === '1'
+            sessionStorage.setItem(CHAVE, '1')
+          } catch (e) {}
+          if (!jaTentou) return limparERecarregar()
+          if (raiz)
+            raiz.innerHTML =
+              '<div style="font-family:system-ui,sans-serif;max-width:22rem;margin:4rem auto;padding:0 1rem;text-align:center">' +
+              '<p style="font-size:1.125rem;font-weight:600">O app não abriu.</p>' +
+              '<p style="color:#666;margin-top:.5rem">Confira a internet e toque no botão abaixo.</p>' +
+              '<button onclick="window.__gfLimparERecarregar()" style="margin-top:1.5rem;padding:.75rem 1.25rem;border-radius:.5rem;border:0;background:#166534;color:#fff;font-size:1rem">Abrir de novo</button>' +
+              '</div>'
+        }
+        window.addEventListener('load', function () {
+          setTimeout(conferir, 6000)
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
