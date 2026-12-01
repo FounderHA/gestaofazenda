@@ -6,7 +6,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(19);
 
 create schema testes_mat;
 grant usage on schema testes_mat to authenticated;
@@ -33,6 +33,8 @@ insert into public.stock_items (id, farm_id, name, type_id, unit_id) values
    (select id from public.stock_types order by sort_order limit 1), (select id from public.units order by sort_order limit 1));
 insert into public.tasks (id, farm_id, title) values
   ('00000000-0000-0000-0000-0000000008c1', '00000000-0000-0000-0000-0000000008f1', 'Consertar cerca');
+insert into public.tasks (id, farm_id, title, status) values
+  ('00000000-0000-0000-0000-0000000008c9', '00000000-0000-0000-0000-0000000008f1', 'Já feita', 'concluida');
 
 set local role authenticated;
 
@@ -88,21 +90,30 @@ select is(
   2::bigint,
   'Operador vê os materiais da atividade aberta'
 );
+select lives_ok(
+  $$insert into public.task_materials (id, farm_id, task_id, description, quantity)
+    values ('00000000-0000-0000-0000-0000000008d3', '00000000-0000-0000-0000-0000000008f1',
+            '00000000-0000-0000-0000-0000000008c1', 'Pregos', 1)$$,
+  'Operador aponta material que falta em atividade aberta de outra pessoa'
+);
 select throws_ok(
   $$insert into public.task_materials (farm_id, task_id, description, quantity)
-    values ('00000000-0000-0000-0000-0000000008f1', '00000000-0000-0000-0000-0000000008c1', 'Pregos', 1)$$,
+    values ('00000000-0000-0000-0000-0000000008f1', '00000000-0000-0000-0000-0000000008c9', 'Pregos', 1)$$,
   '42501', null,
-  'Operador não inclui material em atividade de outra pessoa'
-);
-insert into public.tasks (id, farm_id, title)
-  values ('00000000-0000-0000-0000-0000000008c2', '00000000-0000-0000-0000-0000000008f1', 'Trocar bebedouro');
-select lives_ok(
-  $$insert into public.task_materials (farm_id, task_id, description, quantity)
-    values ('00000000-0000-0000-0000-0000000008f1', '00000000-0000-0000-0000-0000000008c2', 'Boia', 1)$$,
-  'Operador inclui material na atividade que acabou de criar'
+  'Operador não inclui material em atividade concluída'
 );
 update public.task_materials set quantity = 99 where id = '00000000-0000-0000-0000-0000000008d1';
+update public.task_materials set provided_at = now() where id = '00000000-0000-0000-0000-0000000008d1';
+select is(
+  (select provided_at from public.task_materials where id = '00000000-0000-0000-0000-0000000008d1'),
+  null,
+  'Operador não marca material como comprado'
+);
 delete from public.task_materials where id = '00000000-0000-0000-0000-0000000008d2';
+select lives_ok(
+  $$delete from public.task_materials where id = '00000000-0000-0000-0000-0000000008d3'$$,
+  'Operador remove o material que ele mesmo apontou'
+);
 
 -- -------------------------------------------------------------- Admin da B
 select testes_mat.como('00000000-0000-0000-0000-0000000008a3');
@@ -118,8 +129,21 @@ select lives_ok(
   $$delete from public.task_materials where id = '00000000-0000-0000-0000-0000000008d2'$$,
   'Admin remove um material'
 );
+select lives_ok(
+  $$update public.task_materials set provided_at = now() where id = '00000000-0000-0000-0000-0000000008d1'$$,
+  'Admin marca o material como comprado'
+);
 
 set local role postgres;
+select is(
+  (select provided_by from public.task_materials where id = '00000000-0000-0000-0000-0000000008d1'),
+  '00000000-0000-0000-0000-0000000008a1'::uuid,
+  'Fica registrado quem marcou como comprado'
+);
+select ok(
+  not exists (select 1 from public.task_materials where id = '00000000-0000-0000-0000-0000000008d3'),
+  'O material do Operador foi removido'
+);
 select is(
   (select quantity from public.task_materials where id = '00000000-0000-0000-0000-0000000008d1'),
   60::numeric,

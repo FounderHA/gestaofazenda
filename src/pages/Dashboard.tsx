@@ -232,7 +232,7 @@ export function Dashboard() {
       </div>
 
       {materiais.length > 0 && (
-        <Secao titulo="Materiais para as atividades" total={materiais.length} linkPara="/atividades">
+        <Secao titulo="Materiais que faltam" total={materiais.length} linkPara="/atividades">
           <ul className="bg-card divide-y rounded-xl border">
             {materiais.slice(0, 8).map((m) => {
               const falta = m.itemId !== null && emFalta.has(m.itemId)

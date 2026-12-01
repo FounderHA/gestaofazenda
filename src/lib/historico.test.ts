@@ -70,6 +70,17 @@ describe('histórico', () => {
     )!
     expect(removeu.texto).toBe('removeu o material Grampos de “Comprar sal”')
 
+    const comprou = descrever(
+      linha({
+        table_name: 'task_materials',
+        operation: 'UPDATE',
+        old_data: { task_id: 't1', description: 'Grampos', quantity: 2, provided_at: null },
+        new_data: { task_id: 't1', description: 'Grampos', quantity: 2, provided_at: '2026-12-01T10:00:00Z' },
+      }),
+      new Map([...nomes, ['t1', '“Comprar sal”']]),
+    )!
+    expect(comprou.texto).toBe('marcou como comprado o material Grampos de “Comprar sal”')
+
     const estoque = descrever(
       linha({
         table_name: 'stock_items',

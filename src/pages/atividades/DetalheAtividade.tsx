@@ -36,7 +36,8 @@ import {
 } from '@/lib/atividades'
 import { dataHoraBR } from '@/lib/auditoria'
 import { formatarCodigo } from '@/lib/codigo-animal'
-import { listarMateriais, textoQuantidade, type Material } from '@/lib/materiais'
+import { listarMateriais, type Material } from '@/lib/materiais'
+import { SecaoMateriais } from '@/components/atividades/SecaoMateriais'
 import { dataBR } from '@/lib/rebanho'
 
 const REGISTRO: Record<TipoRegistro, { rotulo: string; icone: typeof Check }> = {
@@ -205,33 +206,16 @@ export function DetalheAtividade() {
         )}
       </header>
 
-      {materiais.length > 0 && (
-        <Secao titulo="Materiais necessários" total={materiais.length}>
-          <ul className="bg-card divide-y rounded-xl border">
-            {materiais.map((m) => {
-              const falta = aberta && m.saldo !== null && m.saldo < m.quantidade
-              return (
-                <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
-                  <span className="min-w-0">
-                    <span className="block font-medium">{m.nome}</span>
-                    {m.saldo !== null && aberta && (
-                      <span
-                        className={
-                          falta ? 'text-alerta text-sm font-medium' : 'text-muted-foreground text-sm'
-                        }
-                      >
-                        No estoque: {textoQuantidade({ quantidade: m.saldo, unidade: m.unidade })}
-                        {falta ? ' (não é suficiente)' : ''}
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{textoQuantidade(m)}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </Secao>
-      )}
+      <SecaoMateriais
+        fazendaId={fazendaId}
+        tarefaId={a.id}
+        materiais={materiais}
+        aberta={aberta}
+        podeIncluir={a.status === 'pendente' || a.status === 'em_andamento'}
+        ehAdmin={ehAdmin}
+        usuarioId={sessao.perfil.id}
+        aoMudar={recarregar}
+      />
 
       {aberta && (
         <Secao titulo="O que fazer agora">

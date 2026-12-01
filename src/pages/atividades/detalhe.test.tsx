@@ -2,7 +2,8 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as atividades from '@/lib/atividades'
-import { renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
+import * as materiais from '@/lib/materiais'
+import { FAZENDA_A, renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
 vi.mock('@/lib/atividades', async (original) => {
   const real = await original<typeof import('@/lib/atividades')>()
@@ -13,11 +14,30 @@ vi.mock('@/lib/materiais', async (original) => {
   const real = await original<typeof import('@/lib/materiais')>()
   return {
     ...real,
-    listarMateriais: vi
-      .fn()
-      .mockResolvedValue([
-        { id: 'm1', itemId: 'i1', nome: 'Arame', quantidade: 50, unidade: 'm', unidadeId: null, saldo: 30 },
-      ]),
+    listarMateriais: vi.fn().mockResolvedValue([
+      {
+        id: 'm1',
+        itemId: 'i1',
+        nome: 'Arame',
+        quantidade: 50,
+        unidade: 'm',
+        unidadeId: null,
+        saldo: 30,
+        comprado: false,
+        criadoPor: 'outro',
+      },
+    ]),
+    incluirMateriais: vi.fn().mockResolvedValue(undefined),
+    marcarComprado: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
+vi.mock('@/lib/estoque', async (original) => {
+  const real = await original<typeof import('@/lib/estoque')>()
+  return {
+    ...real,
+    listarItens: vi.fn().mockResolvedValue([]),
+    listarUnidades: vi.fn().mockResolvedValue([]),
   }
 })
 
@@ -55,6 +75,29 @@ describe('materiais', () => {
     expect(await screen.findByText('Arame')).toBeInTheDocument()
     expect(screen.getByText('50 m')).toBeInTheDocument()
     expect(screen.getByText(/No estoque: 30 m \(não é suficiente\)/)).toBeInTheDocument()
+    expect(screen.getByText('Falta comprar')).toBeInTheDocument()
+  })
+
+  it('Operador aponta material que falta, mas não marca como comprado', async () => {
+    const operador = { ...FAZENDA_A, papel: 'operator' as const }
+    renderizarApp(sessaoLogada({ fazendas: [operador], fazendaAtiva: operador }), '/atividades/t1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Apontar material que falta/ }))
+    expect(screen.queryByRole('button', { name: /Marcar como comprado/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remover Arame/ })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Nome do material 1'), 'Grampos')
+    await user.type(screen.getByLabelText('Quantidade do material 1'), '2')
+    await user.click(screen.getByRole('button', { name: /Salvar materiais/ }))
+    expect(materiais.incluirMateriais).toHaveBeenCalledWith('f1', 't1', [
+      { itemId: '', descricao: 'Grampos', unidadeId: '', quantidade: '2' },
+    ])
+  })
+
+  it('Admin marca o material como comprado', async () => {
+    renderizarApp(sessaoLogada(), '/atividades/t1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Marcar como comprado/ }))
+    expect(materiais.marcarComprado).toHaveBeenCalledWith('m1', true)
   })
 })
 
