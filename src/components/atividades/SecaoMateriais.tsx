@@ -6,7 +6,9 @@ import { Pilula } from '@/components/ui/pilula'
 import { Secao } from '@/components/ui/secao'
 import { listarItens, listarUnidades, type Item, type OpcaoLista } from '@/lib/estoque'
 import {
+  comRascunho,
   incluirMateriais,
+  LINHA_VAZIA,
   marcarComprado,
   removerMaterial,
   textoQuantidade,
@@ -39,6 +41,7 @@ export function SecaoMateriais({
   aoMudar: () => void
 }) {
   const [novas, setNovas] = useState<LinhaMaterial[] | null>(null)
+  const [rascunho, setRascunho] = useState<LinhaMaterial>(LINHA_VAZIA)
   const [listas, setListas] = useState<{ itens: Item[]; unidades: OpcaoLista[] } | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -47,7 +50,8 @@ export function SecaoMateriais({
 
   async function abrir() {
     setErro(null)
-    setNovas([{ itemId: '', descricao: '', unidadeId: '', quantidade: '' }])
+    setNovas([])
+    setRascunho(LINHA_VAZIA)
     if (!listas) {
       try {
         const [itens, unidades] = await Promise.all([listarItens(fazendaId), listarUnidades()])
@@ -73,14 +77,20 @@ export function SecaoMateriais({
 
   async function salvar() {
     if (!novas) return
-    const problema = validarLinhas(novas)
+    const todas = comRascunho(novas, rascunho)
+    if (todas.length === 0) {
+      setErro('Inclua pelo menos um material.')
+      return
+    }
+    const problema = validarLinhas(todas)
     if (problema) {
       setErro(problema)
       return
     }
     await agir(async () => {
-      await incluirMateriais(fazendaId, tarefaId, novas)
+      await incluirMateriais(fazendaId, tarefaId, todas)
       setNovas(null)
+      setRascunho(LINHA_VAZIA)
     })
   }
 
@@ -154,11 +164,13 @@ export function SecaoMateriais({
             legenda="O que está faltando"
             linhas={novas}
             mudar={setNovas}
+            rascunho={rascunho}
+            mudarRascunho={setRascunho}
             itens={listas?.itens ?? []}
             unidades={listas?.unidades ?? []}
           />
           <div className="flex gap-2">
-            <Button disabled={ocupado || novas.length === 0} onClick={() => void salvar()}>
+            <Button disabled={ocupado} onClick={() => void salvar()}>
               <Save aria-hidden />
               {ocupado ? 'Salvando…' : 'Salvar materiais'}
             </Button>

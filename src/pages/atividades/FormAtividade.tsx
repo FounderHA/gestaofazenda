@@ -19,6 +19,8 @@ import { formatarCodigo } from '@/lib/codigo-animal'
 import { listarItens, listarUnidades, type Item, type OpcaoLista } from '@/lib/estoque'
 import {
   listarMateriais,
+  comRascunho,
+  LINHA_VAZIA,
   paraLinha,
   salvarMateriais,
   validarLinhas,
@@ -54,6 +56,7 @@ export function FormAtividade() {
   const [unidades, setUnidades] = useState<OpcaoLista[]>([])
   const [materiaisAntes, setMateriaisAntes] = useState<Material[]>([])
   const [materiais, setMateriais] = useState<LinhaMaterial[]>([])
+  const [rascunho, setRascunho] = useState<LinhaMaterial>(LINHA_VAZIA)
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -96,7 +99,8 @@ export function FormAtividade() {
   async function salvar(e: FormEvent) {
     e.preventDefault()
     setErro(null)
-    const problema = validarLinhas(materiais)
+    const todos = comRascunho(materiais, rascunho)
+    const problema = validarLinhas(todos)
     if (problema) {
       setErro(problema)
       return
@@ -106,7 +110,7 @@ export function FormAtividade() {
     try {
       destino = editando ? id! : await criarAtividade(fazendaId, dados)
       if (editando) await editarAtividade(id!, dados)
-      await salvarMateriais(fazendaId, destino, materiais, materiaisAntes)
+      await salvarMateriais(fazendaId, destino, todos, materiaisAntes)
       navegar(`/atividades/${destino}`, { replace: true })
     } catch (e) {
       const mensagem = e instanceof Error ? e.message : 'Não foi possível salvar.'
@@ -215,7 +219,14 @@ export function FormAtividade() {
           </Campo>
         </div>
 
-        <CampoMateriais linhas={materiais} mudar={setMateriais} itens={itens} unidades={unidades} />
+        <CampoMateriais
+          linhas={materiais}
+          mudar={setMateriais}
+          rascunho={rascunho}
+          mudarRascunho={setRascunho}
+          itens={itens}
+          unidades={unidades}
+        />
 
         {erro && (
           <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">

@@ -206,3 +206,11 @@ export async function removerMaterial(id: string) {
   if (error) throw traduzir(error)
   if (!data?.length) throw new Error('Você não pode remover este material.')
 }
+
+export const LINHA_VAZIA: LinhaMaterial = { itemId: '', descricao: '', unidadeId: '', quantidade: '' }
+
+/** O que foi digitado e ainda não entrou na lista também conta ao salvar. */
+export function comRascunho(linhas: LinhaMaterial[], rascunho: LinhaMaterial): LinhaMaterial[] {
+  const preenchido = rascunho.itemId || rascunho.descricao.trim() || rascunho.quantidade.trim()
+  return preenchido ? [...linhas, rascunho] : linhas
+}

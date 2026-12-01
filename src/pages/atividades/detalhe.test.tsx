@@ -85,11 +85,33 @@ describe('materiais', () => {
     await user.click(await screen.findByRole('button', { name: /Apontar material que falta/ }))
     expect(screen.queryByRole('button', { name: /Marcar como comprado/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remover Arame/ })).not.toBeInTheDocument()
-    await user.type(screen.getByLabelText('Nome do material 1'), 'Grampos')
-    await user.type(screen.getByLabelText('Quantidade do material 1'), '2')
+    await user.type(screen.getByLabelText('Nome do material'), 'Grampos')
+    await user.type(screen.getByLabelText('Quantidade'), '2')
     await user.click(screen.getByRole('button', { name: /Salvar materiais/ }))
     expect(materiais.incluirMateriais).toHaveBeenCalledWith('f1', 't1', [
       { itemId: '', descricao: 'Grampos', unidadeId: '', quantidade: '2' },
+    ])
+  })
+
+  it('inclui materiais na lista antes de salvar', async () => {
+    renderizarApp(sessaoLogada(), '/atividades/t1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Apontar material que falta/ }))
+    expect(screen.getByText('Nenhum material na lista ainda.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Adicionar à lista/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha o item do estoque ou escreva o material.')
+    await user.type(screen.getByLabelText('Nome do material'), 'Grampos')
+    await user.type(screen.getByLabelText('Quantidade'), '2')
+    await user.click(screen.getByRole('button', { name: /Adicionar à lista/ }))
+    expect(screen.getByLabelText('Nome do material')).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Tirar Grampos da lista' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Nome do material'), 'Pregos')
+    await user.type(screen.getByLabelText('Quantidade'), '1')
+    await user.click(screen.getByRole('button', { name: /Adicionar à lista/ }))
+    await user.click(screen.getByRole('button', { name: 'Tirar Grampos da lista' }))
+    await user.click(screen.getByRole('button', { name: /Salvar materiais/ }))
+    expect(materiais.incluirMateriais).toHaveBeenCalledWith('f1', 't1', [
+      { itemId: '', descricao: 'Pregos', unidadeId: '', quantidade: '1' },
     ])
   })
 
