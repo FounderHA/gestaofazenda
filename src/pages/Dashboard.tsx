@@ -20,7 +20,7 @@ import { CartaoItem } from '@/pages/estoque/Estoque'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Painel } from '@/components/ui/painel'
-import { Secao } from '@/components/ui/secao'
+import { HeartPulse } from 'lucide-react'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
@@ -63,9 +63,6 @@ interface Dados {
   diasOrdenha: number[]
   montante: number
 }
-
-/** Cartões dentro de um painel: fundo um pouco mais escuro que o painel. */
-const DENTRO = 'bg-background/50'
 
 function valor<T>(x: PromiseSettledResult<T>, padrao: T): T {
   return x.status === 'fulfilled' ? x.value : padrao
@@ -153,12 +150,14 @@ export function Dashboard() {
           rotulo="Animais ativos"
           valor={numero(ativos.length)}
           icone={CabecaBoi}
+          tom="sucesso"
           para="/rebanho"
         />
         <CartaoNumero
           rotulo="Leite estimado hoje (L)"
           valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
           icone={Milk}
+          tom="info"
           para="/leite"
         />
         <div className="col-span-2 md:col-span-1">
@@ -166,13 +165,20 @@ export function Dashboard() {
             rotulo="Leite no tanque (L)"
             valor={numero(Math.round(dados?.montante ?? 0))}
             icone={Droplets}
+            tom="info"
             para="/leite"
           />
         </div>
       </div>
 
       {/* Estados reprodutivos (fêmeas ativas) */}
-      <Secao titulo="Reprodução" linkPara="/rebanho" linkRotulo="Ver rebanho">
+      <Painel
+        icone={HeartPulse}
+        tom="sucesso"
+        titulo="Reprodução"
+        linkPara="/rebanho"
+        linkRotulo="Ver rebanho"
+      >
         <div className="grid grid-cols-3 gap-3 md:gap-4">
           {ESTADOS_REPRODUTIVOS.map(({ chave, ver, rotulo, borda, texto }) => (
             <Link
@@ -188,7 +194,7 @@ export function Dashboard() {
             </Link>
           ))}
         </div>
-      </Secao>
+      </Painel>
 
       {aguardando.length > 0 && (
         <Painel
@@ -202,7 +208,7 @@ export function Dashboard() {
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {aguardando.slice(0, 4).map((a) => (
               <li key={a.id}>
-                <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} className={DENTRO} />
+                <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} />
               </li>
             ))}
           </ul>
@@ -225,7 +231,7 @@ export function Dashboard() {
             <ul className="grid grid-cols-1 gap-2">
               {pendentes.slice(0, 4).map((a) => (
                 <li key={a.id}>
-                  <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} className={DENTRO} />
+                  <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} />
                 </li>
               ))}
             </ul>
@@ -247,7 +253,7 @@ export function Dashboard() {
             <ul className="grid grid-cols-1 gap-2">
               {estoque.slice(0, 4).map((i) => (
                 <li key={i.id}>
-                  <CartaoItem item={i} className={DENTRO} />
+                  <CartaoItem item={i} />
                 </li>
               ))}
             </ul>

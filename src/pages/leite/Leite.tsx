@@ -5,7 +5,8 @@ import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Input } from '@/components/ui/input'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { ChartColumn, CirclePlus, List } from 'lucide-react'
 import { dataHoraBR } from '@/lib/auditoria'
 import {
   DIAS_SEMANA,
@@ -111,7 +112,7 @@ export function Leite() {
         />
       </div>
 
-      <Secao titulo="Lançar">
+      <Painel icone={CirclePlus} tom="info" titulo="Lançar">
         {acao ? (
           <FormLeite
             acao={acao}
@@ -146,9 +147,9 @@ export function Leite() {
             )}
           </div>
         )}
-      </Secao>
+      </Painel>
 
-      <Secao titulo="Últimos 7 dias">
+      <Painel icone={ChartColumn} tom="info" titulo="Últimos 7 dias">
         <ul className="space-y-2">
           {ultimos7.map((d) => (
             <li key={d.iso} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
@@ -163,7 +164,7 @@ export function Leite() {
                   />
                 )}
                 <span
-                  className="bg-primary absolute inset-y-0 left-0 rounded-md"
+                  className="bg-info absolute inset-y-0 left-0 rounded-md"
                   style={{ width: `${(d.litros / maior) * 100}%` }}
                 />
               </span>
@@ -186,9 +187,9 @@ export function Leite() {
             </>
           )}
         </p>
-      </Secao>
+      </Painel>
 
-      <Secao titulo="Lançamentos (60 dias)" total={lancamentos.length}>
+      <Painel icone={List} titulo="Lançamentos (60 dias)" total={lancamentos.length}>
         {lancamentos.length === 0 ? (
           <EstadoVazio icone={Milk} texto="Nenhum lançamento ainda." />
         ) : (
@@ -227,7 +228,7 @@ export function Leite() {
             })}
           </ol>
         )}
-      </Secao>
+      </Painel>
     </section>
   )
 }

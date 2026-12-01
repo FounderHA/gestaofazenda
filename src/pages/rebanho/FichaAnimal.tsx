@@ -9,7 +9,8 @@ import type { Foto } from '@/lib/fotos'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { HistoricoAnimal } from '@/components/rebanho/HistoricoAnimal'
 import { Pilula } from '@/components/ui/pilula'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { Baby, Camera, CirclePlus, FilePen, HeartPulse, History, IdCard, Users } from 'lucide-react'
 import { formatarCodigo } from '@/lib/codigo-animal'
 import { diasAte, listarEventos, type Evento } from '@/lib/eventos'
 import {
@@ -113,16 +114,16 @@ export function FichaAnimal() {
         </div>
       </header>
 
-      <Secao titulo="Fotos">
+      <Painel icone={Camera} titulo="Fotos">
         <FotosAnimal
           animalId={animal.id}
           fazendaId={fazendaId}
           podeEditar={podeEditar}
           aoMudarPrincipal={setFotoPrincipal}
         />
-      </Secao>
+      </Painel>
 
-      <Secao titulo="Dados">
+      <Painel icone={IdCard} tom="info" titulo="Dados">
         <dl className="bg-card grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border p-4 sm:grid-cols-3">
           <Dado rotulo="Sexo">{NOME_SEXO[animal.sexo]}</Dado>
           <Dado rotulo="Matriz">{animal.matriz ? 'Sim' : 'Não'}</Dado>
@@ -147,10 +148,10 @@ export function FichaAnimal() {
             </Dado>
           )}
         </dl>
-      </Secao>
+      </Painel>
 
       {animal.sexo === 'femea' && animal.situacao === 'na_fazenda' && (
-        <Secao titulo="Reprodução">
+        <Painel icone={HeartPulse} tom="sucesso" titulo="Reprodução">
           <div className="bg-card rounded-xl border p-4">
             <p className="font-semibold">{animal.estado ? NOME_ESTADO[animal.estado] : '—'}</p>
             {ultimaInseminacao && animal.estado !== 'vazia' && (
@@ -172,16 +173,16 @@ export function FichaAnimal() {
               </dl>
             )}
           </div>
-        </Secao>
+        </Painel>
       )}
 
       {podeEditar && (
-        <Secao titulo="Registrar">
+        <Painel icone={CirclePlus} tom="info" titulo="Registrar">
           <AcoesAnimal animal={animal} fazendaId={fazendaId} aoRegistrar={carregar} />
-        </Secao>
+        </Painel>
       )}
 
-      <Secao titulo="Família">
+      <Painel icone={Users} titulo="Família">
         <div className="space-y-2">
           <Parente rotulo="Mãe" desconhecido="Mãe desconhecida" animal={mae} />
           {animal.paiSemen && !pai ? (
@@ -195,10 +196,10 @@ export function FichaAnimal() {
             <Parente rotulo="Pai" desconhecido="Pai desconhecido" animal={pai} />
           )}
         </div>
-      </Secao>
+      </Painel>
 
       {filhos.length > 0 && (
-        <Secao titulo="Crias" total={filhos.length}>
+        <Painel icone={Baby} tom="sucesso" titulo="Crias" total={filhos.length}>
           <ul className="grid grid-cols-1 gap-2">
             {filhos.map((f) => (
               <li key={f.id}>
@@ -206,17 +207,17 @@ export function FichaAnimal() {
               </li>
             ))}
           </ul>
-        </Secao>
+        </Painel>
       )}
 
-      <Secao titulo="Histórico" total={eventos.length}>
+      <Painel icone={History} titulo="Histórico" total={eventos.length}>
         <HistoricoAnimal eventos={eventos} />
-      </Secao>
+      </Painel>
 
       {podeEditar && (
-        <Secao titulo="Alterações na ficha">
+        <Painel icone={FilePen} titulo="Alterações na ficha">
           <AlteracoesAnimal animalId={animal.id} fazendaId={fazendaId} rebanho={rebanho} />
-        </Secao>
+        </Painel>
       )}
     </article>
   )

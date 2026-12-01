@@ -80,7 +80,8 @@ export function Painel({
           </Link>
         )}
       </div>
-      <div className="px-3 pb-3">{children}</div>
+      {/* Cartões e listas dentro do painel ficam um pouco mais escuros que ele. */}
+      <div className="[&_.bg-card]:bg-background/50 px-3 pb-3">{children}</div>
     </section>
   )
 }
