@@ -69,7 +69,12 @@
         window.__gfLimparERecarregar = limparERecarregar
         function conferir() {
           var raiz = document.getElementById('root')
-          if (raiz && raiz.childElementCount > 0) {
+          // O visual (CSS) zera a margem da página; com margem, ele não carregou.
+          var semVisual = false
+          try {
+            semVisual = getComputedStyle(document.body).marginTop !== '0px'
+          } catch (e) {}
+          if (raiz && raiz.childElementCount > 0 && !semVisual) {
             try {
               sessionStorage.removeItem(CHAVE)
             } catch (e) {}

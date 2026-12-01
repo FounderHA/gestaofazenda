@@ -39,3 +39,4 @@ Thumbs.db
 /backup/
 *.tar.gz
 *.tar.gz.age
+.wrangler
