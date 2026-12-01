@@ -24,6 +24,18 @@ function arquivoDeVersao(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   define: { __VERSAO__: JSON.stringify(VERSAO) },
+  build: {
+    // Nomes com "." antes do hash (em vez do "-" padrão). A troca, feita em
+    // 12/2026, deu endereço novo a todos os arquivos, para que navegadores
+    // com uma cópia ruim guardada (HTML no lugar do CSS) baixem tudo de novo.
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/[name].[hash].js',
+        chunkFileNames: 'assets/[name].[hash].js',
+        assetFileNames: 'assets/[name].[hash][extname]',
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
