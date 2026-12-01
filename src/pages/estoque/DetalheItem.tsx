@@ -16,7 +16,8 @@ import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pilula } from '@/components/ui/pilula'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { ArrowLeftRight, History } from 'lucide-react'
 import { Select } from '@/components/ui/select'
 import { dataHoraBR } from '@/lib/auditoria'
 import {
@@ -137,7 +138,7 @@ export function DetalheItem() {
         )}
       </header>
 
-      <Secao titulo="Movimentar">
+      <Painel icone={ArrowLeftRight} tom="info" titulo="Movimentar">
         {acao ? (
           <FormMovimento
             tipo={acao}
@@ -175,9 +176,9 @@ export function DetalheItem() {
             )}
           </div>
         )}
-      </Secao>
+      </Painel>
 
-      <Secao titulo="Movimentações" total={movimentos.length}>
+      <Painel icone={History} titulo="Movimentações" total={movimentos.length}>
         {semMovimentos ? (
           <p className="text-muted-foreground text-sm">
             Nada lançado ainda.{ehAdmin ? ' Comece pelo estoque inicial.' : ''}
@@ -235,7 +236,7 @@ export function DetalheItem() {
             })}
           </ol>
         )}
-      </Secao>
+      </Painel>
 
       {ehMaster && (
         <div className="mt-10 border-t pt-4">

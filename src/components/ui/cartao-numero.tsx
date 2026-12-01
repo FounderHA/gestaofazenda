@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 
 const TONS = {
   neutro: 'bg-muted text-foreground',
+  info: 'bg-info-suave text-info',
   sucesso: 'bg-sucesso-suave text-sucesso',
   atencao: 'bg-atencao-suave text-atencao',
   alerta: 'bg-alerta-suave text-alerta',

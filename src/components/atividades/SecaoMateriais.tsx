@@ -3,7 +3,8 @@ import { Check, PackagePlus, Save, Trash2, Undo2 } from 'lucide-react'
 import { CampoMateriais } from '@/components/atividades/CampoMateriais'
 import { Button } from '@/components/ui/button'
 import { Pilula } from '@/components/ui/pilula'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { Package } from 'lucide-react'
 import { listarItens, listarUnidades, type Item, type OpcaoLista } from '@/lib/estoque'
 import {
   comRascunho,
@@ -95,7 +96,7 @@ export function SecaoMateriais({
   }
 
   return (
-    <Secao titulo="Materiais necessários" total={materiais.length}>
+    <Painel icone={Package} tom="atencao" titulo="Materiais necessários" total={materiais.length}>
       {materiais.length > 0 && (
         <ul className="bg-card divide-y rounded-xl border">
           {materiais.map((m) => {
@@ -199,6 +200,6 @@ export function SecaoMateriais({
           {erro}
         </p>
       )}
-    </Secao>
+    </Painel>
   )
 }

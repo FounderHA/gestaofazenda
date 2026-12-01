@@ -4,7 +4,8 @@ import { Link, useSearchParams } from 'react-router'
 import { useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { ChartColumn, ChartPie } from 'lucide-react'
 import {
   listarDespesas,
   mesAtual,
@@ -105,7 +106,7 @@ export function Financas() {
       </div>
 
       <div className="md:grid md:grid-cols-2 md:gap-6">
-        <Secao titulo="Por categoria">
+        <Painel icone={ChartPie} tom="info" titulo="Por categoria">
           {categorias.length === 0 ? (
             <EstadoVazio icone={Receipt} texto={lista === null ? 'Carregando…' : 'Nenhuma despesa no mês.'} />
           ) : (
@@ -123,7 +124,7 @@ export function Financas() {
                   </div>
                   <span className="bg-muted mt-1 block h-2 overflow-hidden rounded-full" aria-hidden>
                     <span
-                      className="bg-primary block h-full rounded-full"
+                      className="bg-info block h-full rounded-full"
                       style={{ width: `${(c.total / total) * 100}%` }}
                     />
                   </span>
@@ -131,9 +132,9 @@ export function Financas() {
               ))}
             </ul>
           )}
-        </Secao>
+        </Painel>
 
-        <Secao titulo="Últimos 6 meses">
+        <Painel icone={ChartColumn} tom="info" titulo="Últimos 6 meses">
           <ul className="space-y-2">
             {meses.map((m) => {
               const valor = porMes.get(m) ?? 0
@@ -152,8 +153,8 @@ export function Financas() {
                       <span
                         className={
                           m === mes
-                            ? 'bg-primary absolute inset-y-0 left-0 rounded-md'
-                            : 'bg-primary/40 absolute inset-y-0 left-0 rounded-md'
+                            ? 'bg-info absolute inset-y-0 left-0 rounded-md'
+                            : 'bg-info/40 absolute inset-y-0 left-0 rounded-md'
                         }
                         style={{ width: `${(valor / maiorMes) * 100}%` }}
                       />
@@ -166,10 +167,10 @@ export function Financas() {
               )
             })}
           </ul>
-        </Secao>
+        </Painel>
       </div>
 
-      <Secao titulo="Lançamentos do mês" total={lista === null ? undefined : doMes.length}>
+      <Painel icone={Receipt} titulo="Lançamentos do mês" total={lista === null ? undefined : doMes.length}>
         {doMes.length === 0 ? (
           <EstadoVazio icone={Receipt} texto={lista === null ? 'Carregando…' : 'Nenhuma despesa no mês.'} />
         ) : (
@@ -192,7 +193,7 @@ export function Financas() {
             ))}
           </ul>
         )}
-      </Secao>
+      </Painel>
     </div>
   )
 }

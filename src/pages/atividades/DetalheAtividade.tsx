@@ -18,7 +18,8 @@ import { EscolherFotos } from '@/components/atividades/EscolherFotos'
 import { FotosRegistro } from '@/components/atividades/FotosRegistro'
 import { Button } from '@/components/ui/button'
 import { Pilula } from '@/components/ui/pilula'
-import { Secao } from '@/components/ui/secao'
+import { Painel } from '@/components/ui/painel'
+import { History, ListChecks } from 'lucide-react'
 import {
   ABERTAS,
   excluirAtividade,
@@ -218,7 +219,7 @@ export function DetalheAtividade() {
       />
 
       {aberta && (
-        <Secao titulo="O que fazer agora">
+        <Painel icone={ListChecks} tom="info" titulo="O que fazer agora">
           {acao ? (
             <FormTexto
               titulo={
@@ -318,10 +319,10 @@ export function DetalheAtividade() {
               )}
             </div>
           )}
-        </Secao>
+        </Painel>
       )}
 
-      <Secao titulo="Histórico" total={registros.length}>
+      <Painel icone={History} titulo="Histórico" total={registros.length}>
         {registros.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nada registrado ainda.</p>
         ) : (
@@ -347,7 +348,7 @@ export function DetalheAtividade() {
             })}
           </ol>
         )}
-      </Secao>
+      </Painel>
 
       {ehAdmin && (
         <div className="mt-10 border-t pt-4">
