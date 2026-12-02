@@ -1,5 +1,8 @@
 import {
-  Baby,
+  CalendarDays,
+  ChartLine,
+  CircleX,
+  Syringe,
   CircleCheck,
   ClipboardCheck,
   ClipboardList,
@@ -12,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
+import { CabecaBoi } from '@/components/icones/CabecaBoi'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoItem } from '@/pages/estoque/Estoque'
@@ -35,15 +39,30 @@ import { cn } from '@/lib/utils'
  */
 
 const ESTADOS_REPRODUTIVOS = [
-  { chave: 'prenha', ver: 'prenhas', rotulo: 'Prenhas', borda: 'border-sucesso', texto: 'text-sucesso' },
+  {
+    chave: 'prenha',
+    ver: 'prenhas',
+    rotulo: 'Prenhas',
+    icone: CabecaBoi,
+    cor: 'border-sucesso/70 bg-sucesso/10 hover:bg-sucesso/20',
+    texto: 'text-sucesso',
+  },
   {
     chave: 'inseminada',
     ver: 'inseminadas',
     rotulo: 'Inseminadas',
-    borda: 'border-atencao',
+    icone: Syringe,
+    cor: 'border-atencao/70 bg-atencao/10 hover:bg-atencao/20',
     texto: 'text-atencao',
   },
-  { chave: 'vazia', ver: 'vazias', rotulo: 'Vazias', borda: 'border-alerta', texto: 'text-alerta' },
+  {
+    chave: 'vazia',
+    ver: 'vazias',
+    rotulo: 'Vazias',
+    icone: CircleX,
+    cor: 'border-alerta/70 bg-alerta/10 hover:bg-alerta/20',
+    texto: 'text-alerta',
+  },
 ] as const
 
 interface Dados {
@@ -127,7 +146,13 @@ export function Dashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
+      <div className="flex items-center gap-3">
+        <span className="bg-sucesso-suave text-sucesso border-sucesso/30 flex size-10 shrink-0 items-center justify-center rounded-xl border">
+          <ChartLine className="size-5" aria-hidden />
+        </span>
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
+      </div>
+      <p className="text-muted-foreground mt-2">Resumo da produção e reprodução da fazenda.</p>
 
       {falhou && (
         <p role="alert" className="bg-alerta-suave text-alerta mt-4 rounded-md px-3 py-2 text-sm font-medium">
@@ -138,14 +163,16 @@ export function Dashboard() {
       {/* Números principais */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
         <CartaoNumero
-          rotulo="Leite estimado hoje (L)"
+          rotulo="Leite estimado hoje"
+          unidade="L"
           valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
           icone={Milk}
           tom="info"
           para="/leite"
         />
         <CartaoNumero
-          rotulo="Leite no tanque (L)"
+          rotulo="Leite no tanque"
+          unidade="L"
           valor={numero(Math.round(dados?.montante ?? 0))}
           icone={Droplets}
           tom="info"
@@ -162,16 +189,19 @@ export function Dashboard() {
         linkRotulo="Ver rebanho"
       >
         <div className="grid grid-cols-3 gap-3 md:gap-4">
-          {ESTADOS_REPRODUTIVOS.map(({ chave, ver, rotulo, borda, texto }) => (
+          {ESTADOS_REPRODUTIVOS.map(({ chave, ver, rotulo, icone: Icone, cor, texto }) => (
             <Link
               key={chave}
               to={`/rebanho?ver=${ver}`}
               className={cn(
-                'bg-card hover:bg-muted flex flex-col items-center rounded-xl border-2 px-2 py-4 transition-colors',
-                borda,
+                'flex flex-col items-center rounded-2xl border-2 px-2 py-3 transition-colors',
+                cor,
               )}
             >
-              <span className={cn('text-3xl font-bold tabular-nums', texto)}>{numero(porEstado(chave))}</span>
+              <Icone className={cn('size-6', texto)} aria-hidden />
+              <span className={cn('mt-1 text-3xl font-bold tabular-nums', texto)}>
+                {numero(porEstado(chave))}
+              </span>
               <span className="mt-1 text-sm font-medium">{rotulo}</span>
             </Link>
           ))}
@@ -179,11 +209,15 @@ export function Dashboard() {
       </Painel>
 
       {/* Partos previstos logo depois da reprodução */}
-      <Painel titulo="Próximos partos (30 dias)" icone={Baby} total={carregando ? undefined : partos.length}>
+      <Painel
+        titulo="Próximos partos (30 dias)"
+        icone={CalendarDays}
+        total={carregando ? undefined : partos.length}
+      >
         {carregando ? (
           <EstadoVazio icone={Hourglass} texto="Carregando…" />
         ) : partos.length === 0 ? (
-          <EstadoVazio icone={Baby} texto="Nenhum parto previsto." />
+          <EstadoVazio icone={CabecaBoi} texto="Nenhum parto previsto." />
         ) : (
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {partos.map((p) => {
