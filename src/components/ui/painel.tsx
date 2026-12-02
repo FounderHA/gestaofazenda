@@ -126,3 +126,51 @@ export function Painel({
     </section>
   )
 }
+
+/**
+ * Parte de um painel (ex.: "Próximos partos" dentro de "Reprodução"). As
+ * partes ficam separadas por uma linha fina; cada uma tem título, total e,
+ * se quiser, um link "Ver todas".
+ */
+export function SubPainel({
+  titulo,
+  icone: Icone,
+  total,
+  linkPara,
+  linkRotulo = 'Ver todas',
+  children,
+}: {
+  titulo: string
+  icone: LucideIcon
+  total?: number
+  linkPara?: string
+  linkRotulo?: string
+  children: ReactNode
+}) {
+  return (
+    <div className="not-first:border-foreground/10 not-first:mt-4 not-first:border-t not-first:pt-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="flex min-w-0 items-center gap-2 font-semibold">
+          <Icone className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          <span className="leading-tight">{titulo}</span>
+          {total !== undefined && (
+            <span className="bg-muted min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums">
+              {total}
+            </span>
+          )}
+        </h3>
+        {linkPara && (
+          <Link
+            to={linkPara}
+            aria-label={`${linkRotulo}: ${titulo}`}
+            className="text-muted-foreground hover:text-foreground inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-sm font-medium whitespace-nowrap"
+          >
+            {linkRotulo}
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+      {children}
+    </div>
+  )
+}
