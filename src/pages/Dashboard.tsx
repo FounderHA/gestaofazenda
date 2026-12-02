@@ -147,7 +147,7 @@ export function Dashboard() {
       {/* Números principais */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         <CartaoNumero
-          rotulo="Animais ativos"
+          rotulo="Animais"
           valor={numero(ativos.length)}
           icone={CabecaBoi}
           tom="sucesso"
