@@ -186,6 +186,43 @@ export function Dashboard() {
         </div>
       </Painel>
 
+      {/* Partos previstos logo depois da reprodução */}
+      <Painel titulo="Próximos partos (30 dias)" icone={Baby} total={carregando ? undefined : partos.length}>
+        {carregando ? (
+          <EstadoVazio icone={Hourglass} texto="Carregando…" />
+        ) : partos.length === 0 ? (
+          <EstadoVazio icone={Baby} texto="Nenhum parto previsto." />
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {partos.map((p) => {
+              const animal = animais.find((a) => a.id === p.animalId)
+              if (!animal) return null
+              const dias = diasAte(p.previsao)
+              return (
+                <li key={p.animalId}>
+                  <p
+                    className={cn(
+                      'mb-1 text-xs font-medium',
+                      dias < 0 ? 'text-alerta' : 'text-muted-foreground',
+                    )}
+                  >
+                    {dataBR(p.previsao)} ·{' '}
+                    {dias < 0
+                      ? `atrasado ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
+                      : dias === 0
+                        ? 'hoje'
+                        : dias === 1
+                          ? 'amanhã'
+                          : `em ${dias} dias`}
+                  </p>
+                  <CartaoAnimal animal={animal} />
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Painel>
+
       {aguardando.length > 0 && (
         <Painel
           titulo="Aguardando sua confirmação"
@@ -295,42 +332,6 @@ export function Dashboard() {
           </ul>
         </Painel>
       )}
-
-      <Painel titulo="Próximos partos (30 dias)" icone={Baby} total={carregando ? undefined : partos.length}>
-        {carregando ? (
-          <EstadoVazio icone={Hourglass} texto="Carregando…" />
-        ) : partos.length === 0 ? (
-          <EstadoVazio icone={Baby} texto="Nenhum parto previsto." />
-        ) : (
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            {partos.map((p) => {
-              const animal = animais.find((a) => a.id === p.animalId)
-              if (!animal) return null
-              const dias = diasAte(p.previsao)
-              return (
-                <li key={p.animalId}>
-                  <p
-                    className={cn(
-                      'mb-1 text-xs font-medium',
-                      dias < 0 ? 'text-alerta' : 'text-muted-foreground',
-                    )}
-                  >
-                    {dataBR(p.previsao)} ·{' '}
-                    {dias < 0
-                      ? `atrasado ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
-                      : dias === 0
-                        ? 'hoje'
-                        : dias === 1
-                          ? 'amanhã'
-                          : `em ${dias} dias`}
-                  </p>
-                  <CartaoAnimal animal={animal} />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Painel>
     </div>
   )
 }
