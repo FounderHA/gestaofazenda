@@ -78,7 +78,9 @@ export function CartaoNumero({
       >
         <Icone className="size-6" aria-hidden />
       </span>
-      <span className="text-foreground/90 relative mt-3 block text-sm font-medium md:text-base">{rotulo}</span>
+      <span className="text-foreground/90 relative mt-3 block text-sm font-medium md:text-base">
+        {rotulo}
+      </span>
       <span className="relative mt-1 flex items-baseline gap-1">
         <span className="text-4xl font-bold tracking-tight tabular-nums md:text-5xl">{valor}</span>
         {unidade && <span className="text-xl font-bold md:text-2xl">{unidade}</span>}
