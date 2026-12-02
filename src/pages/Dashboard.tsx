@@ -7,7 +7,6 @@ import {
   Hourglass,
   Milk,
   Package,
-  PackageX,
   TriangleAlert,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -23,13 +22,7 @@ import { HeartPulse } from 'lucide-react'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
-import {
-  faltasPorAtividade,
-  itensEmFalta,
-  listarMateriaisPendentes,
-  textoQuantidade,
-  type MaterialPendente,
-} from '@/lib/materiais'
+import { faltasPorAtividade, listarMateriaisPendentes, type MaterialPendente } from '@/lib/materiais'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
@@ -123,7 +116,6 @@ export function Dashboard() {
   const partos = dados?.partos ?? []
   const estoque = dados?.estoque ?? []
   const materiais = dados?.materiais ?? []
-  const emFalta = itensEmFalta(materiais)
   const faltas = faltasPorAtividade(materiais)
   const ativos = animais.filter((a) => a.situacao === 'na_fazenda')
   const porEstado = (estado: string) => ativos.filter((a) => a.estado === estado).length
@@ -235,7 +227,7 @@ export function Dashboard() {
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {aguardando.slice(0, 4).map((a) => (
               <li key={a.id}>
-                <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} />
+                <CartaoAtividade atividade={a} materiaisFaltando={faltas.get(a.id)} />
               </li>
             ))}
           </ul>
@@ -258,7 +250,7 @@ export function Dashboard() {
             <ul className="grid grid-cols-1 gap-2">
               {pendentes.slice(0, 4).map((a) => (
                 <li key={a.id}>
-                  <CartaoAtividade atividade={a} faltaMaterial={faltas.get(a.id)} />
+                  <CartaoAtividade atividade={a} materiaisFaltando={faltas.get(a.id)} />
                 </li>
               ))}
             </ul>
@@ -287,51 +279,6 @@ export function Dashboard() {
           )}
         </Painel>
       </div>
-
-      {materiais.length > 0 && (
-        <Painel
-          titulo="Materiais que faltam"
-          icone={PackageX}
-          tom="atencao"
-          total={materiais.length}
-          linkPara="/atividades"
-        >
-          <ul className="bg-background/50 divide-y rounded-xl border">
-            {materiais.slice(0, 8).map((m) => {
-              const falta = m.itemId !== null && emFalta.has(m.itemId)
-              return (
-                <li key={m.id}>
-                  <Link
-                    to={`/atividades/${m.atividade.id}`}
-                    className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-medium">{m.nome}</span>
-                      <span className="text-muted-foreground block truncate text-sm">
-                        Atividade: {m.atividade.titulo}
-                      </span>
-                      {m.saldo !== null && (
-                        <span
-                          className={cn(
-                            'block text-sm',
-                            falta ? 'text-alerta font-medium' : 'text-muted-foreground',
-                          )}
-                        >
-                          No estoque: {textoQuantidade({ quantidade: m.saldo, unidade: m.unidade })}
-                          {falta ? ' — falta' : ''}
-                        </span>
-                      )}
-                    </span>
-                    <span className="bg-atencao-suave text-atencao shrink-0 rounded-lg px-2.5 py-1 font-semibold tabular-nums">
-                      {textoQuantidade(m)}
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </Painel>
-      )}
     </div>
   )
 }

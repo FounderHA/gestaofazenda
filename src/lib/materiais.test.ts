@@ -60,8 +60,8 @@ describe('materiais', () => {
       atividade: { id: atividade, titulo: '' },
     })
     const mapa = faltasPorAtividade([pendente('m1', 't1'), pendente('m2', 't1'), pendente('m3', 't2')])
-    expect(mapa.get('t1')).toBe(2)
-    expect(mapa.get('t2')).toBe(1)
+    expect(mapa.get('t1')?.map((m) => m.id)).toEqual(['m1', 'm2'])
+    expect(mapa.get('t2')).toHaveLength(1)
     expect(mapa.get('t3')).toBeUndefined()
   })
 

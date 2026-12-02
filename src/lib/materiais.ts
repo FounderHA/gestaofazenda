@@ -216,8 +216,8 @@ export function comRascunho(linhas: LinhaMaterial[], rascunho: LinhaMaterial): L
 }
 
 /** Quantos materiais faltam em cada atividade (id da atividade → total). */
-export function faltasPorAtividade(materiais: MaterialPendente[]): Map<string, number> {
-  const mapa = new Map<string, number>()
-  for (const m of materiais) mapa.set(m.atividade.id, (mapa.get(m.atividade.id) ?? 0) + 1)
+export function faltasPorAtividade(materiais: MaterialPendente[]): Map<string, MaterialPendente[]> {
+  const mapa = new Map<string, MaterialPendente[]>()
+  for (const m of materiais) mapa.set(m.atividade.id, [...(mapa.get(m.atividade.id) ?? []), m])
   return mapa
 }
