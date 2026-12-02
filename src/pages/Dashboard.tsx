@@ -13,7 +13,6 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
-import { CabecaBoi } from '@/components/icones/CabecaBoi'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoItem } from '@/pages/estoque/Estoque'
@@ -36,7 +35,7 @@ import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
 /*
- * Dashboard (especificação §5): animais ativos, estados reprodutivos,
+ * Dashboard (especificação §5): leite, estados reprodutivos,
  * atividades pendentes (e aguardando confirmação, para Admin), estoque em
  * alerta, leite estimado × montante e partos previstos em 30 dias.
  * Recarrega ao voltar para o app.
@@ -145,14 +144,7 @@ export function Dashboard() {
       )}
 
       {/* Números principais */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        <CartaoNumero
-          rotulo="Animais"
-          valor={numero(ativos.length)}
-          icone={CabecaBoi}
-          tom="sucesso"
-          para="/rebanho"
-        />
+      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
         <CartaoNumero
           rotulo="Leite estimado hoje (L)"
           valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
@@ -160,15 +152,13 @@ export function Dashboard() {
           tom="info"
           para="/leite"
         />
-        <div className="col-span-2 md:col-span-1">
-          <CartaoNumero
-            rotulo="Leite no tanque (L)"
-            valor={numero(Math.round(dados?.montante ?? 0))}
-            icone={Droplets}
-            tom="info"
-            para="/leite"
-          />
-        </div>
+        <CartaoNumero
+          rotulo="Leite no tanque (L)"
+          valor={numero(Math.round(dados?.montante ?? 0))}
+          icone={Droplets}
+          tom="info"
+          para="/leite"
+        />
       </div>
 
       {/* Estados reprodutivos (fêmeas ativas) */}
