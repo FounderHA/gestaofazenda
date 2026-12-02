@@ -5,23 +5,26 @@
 
 /*
  * Identidade visual (docs/identidade-visual.md)
- * - Claro: fundo branco, destaques em preto.
- * - Escuro: fundo grafite (#18181B), destaques em branco.
- * - Cor apenas para estados (sucesso, atenção, alerta).
+ * - Claro: fundo cinza-esverdeado bem claro, cartões brancos.
+ * - Escuro: fundo verde-petróleo bem escuro, cartões um pouco mais claros.
+ * - Verde da marca (--marca) na aba ativa e nos destaques do topo.
+ * - Demais cores para estados (sucesso, atenção, alerta, info).
  */
 :root {
-  --background: #ffffff;
+  --background: #f3f6f4;
   --foreground: #0a0a0a;
   --card: #ffffff;
   --card-foreground: #0a0a0a;
-  --muted: #f4f4f5;
-  --muted-foreground: #6b6b70;
+  --muted: #e9efeb;
+  --muted-foreground: #5f6b66;
   --primary: #0a0a0a;
   --primary-foreground: #ffffff;
   --accent: #f0f0f1;
   --accent-foreground: #0a0a0a;
-  --border: #e4e4e7;
+  --border: #dce5df;
   --ring: #0a0a0a;
+  --marca: #15803d;
+  --marca-foreground: #ffffff;
 
   /* Estados */
   --sucesso: #15803d;
@@ -37,18 +40,20 @@
 }
 
 .dark {
-  --background: #18181b;
-  --foreground: #fafafa;
-  --card: #222226;
-  --card-foreground: #fafafa;
-  --muted: #2a2a2f;
-  --muted-foreground: #a1a1aa;
-  --primary: #fafafa;
-  --primary-foreground: #18181b;
-  --accent: #2e2e34;
-  --accent-foreground: #fafafa;
-  --border: #34343a;
-  --ring: #fafafa;
+  --background: #0a1614;
+  --foreground: #f5f7f6;
+  --card: #10201d;
+  --card-foreground: #f5f7f6;
+  --muted: #172b27;
+  --muted-foreground: #9db0aa;
+  --primary: #f5f7f6;
+  --primary-foreground: #0a1614;
+  --accent: #1a302b;
+  --accent-foreground: #f5f7f6;
+  --border: #1f3a34;
+  --ring: #f5f7f6;
+  --marca: #16a34a;
+  --marca-foreground: #ffffff;
 
   --sucesso: #4ade80;
   --sucesso-suave: #052e16;
@@ -83,6 +88,8 @@
   --color-alerta-suave: var(--alerta-suave);
   --color-info: var(--info);
   --color-info-suave: var(--info-suave);
+  --color-marca: var(--marca);
+  --color-marca-foreground: var(--marca-foreground);
   /* Compatibilidade com componentes shadcn */
   --color-destructive: var(--alerta);
 
