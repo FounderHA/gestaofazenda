@@ -46,19 +46,27 @@ export function AppLayout() {
             aria-hidden
             className="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 via-black/20 to-black/30"
           />
-          {/* Borda de baixo em onda, com um fio verde, emendando nas abas. */}
+          {/* Borda de baixo em onda: faixa verde com brilho suave, emendando nas abas. */}
           <svg
             aria-hidden
-            viewBox="0 0 1000 40"
+            viewBox="0 0 1000 48"
             preserveAspectRatio="none"
-            className="absolute inset-x-0 -bottom-px -z-10 h-6 w-full md:h-8"
+            className="absolute inset-x-0 -bottom-px -z-10 h-8 w-full md:h-10"
           >
-            <path d="M0 40V26C260 44 620 6 1000 8V40Z" className="fill-background" />
+            <defs>
+              <linearGradient id="faixa-topo" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stopColor="#15803d" />
+                <stop offset="0.55" stopColor="#22c55e" />
+                <stop offset="1" stopColor="#86efac" />
+              </linearGradient>
+            </defs>
+            <path d="M0 48V30C260 50 620 10 1000 12V48Z" className="fill-background" />
+            <path d="M0 24C260 44 620 4 1000 6V12C620 10 260 50 0 30Z" fill="url(#faixa-topo)" />
             <path
-              d="M0 26C260 44 620 6 1000 8"
-              className="stroke-marca fill-none"
-              strokeWidth="3"
-              vectorEffect="non-scaling-stroke"
+              d="M0 24C260 44 620 4 1000 6V12C620 10 260 50 0 30Z"
+              fill="url(#faixa-topo)"
+              opacity="0.35"
+              transform="translate(0 -4)"
             />
           </svg>
 
@@ -117,7 +125,7 @@ export function AppLayout() {
                 end={caminho === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-15 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[0.7rem] font-medium whitespace-nowrap transition-colors',
+                    'flex min-h-15 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-xs font-medium whitespace-nowrap transition-colors',
                     'md:min-h-12 md:flex-none md:flex-row md:gap-2 md:px-4 md:text-sm',
                     isActive
                       ? 'bg-marca text-marca-foreground font-semibold shadow-md'
