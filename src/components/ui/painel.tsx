@@ -6,31 +6,36 @@ import { cn } from '@/lib/utils'
 const TONS = {
   neutro: {
     caixa: 'border-border',
-    fundo: 'from-foreground/[0.04]',
+    fundo: 'from-foreground/[0.05]',
+    brilho: '',
     icone: 'bg-muted text-foreground border-border',
     total: 'bg-muted',
   },
   info: {
-    caixa: 'border-info/25',
-    fundo: 'from-info/15',
+    caixa: 'border-info/30',
+    fundo: 'from-info/20',
+    brilho: 'bg-info/15',
     icone: 'bg-info-suave text-info border-info/30',
     total: 'bg-info-suave text-info',
   },
   sucesso: {
-    caixa: 'border-sucesso/25',
-    fundo: 'from-sucesso/15',
+    caixa: 'border-sucesso/30',
+    fundo: 'from-sucesso/20',
+    brilho: 'bg-sucesso/15',
     icone: 'bg-sucesso-suave text-sucesso border-sucesso/30',
     total: 'bg-sucesso-suave text-sucesso',
   },
   atencao: {
-    caixa: 'border-atencao/25',
-    fundo: 'from-atencao/15',
+    caixa: 'border-atencao/30',
+    fundo: 'from-atencao/20',
+    brilho: 'bg-atencao/15',
     icone: 'bg-atencao-suave text-atencao border-atencao/30',
     total: 'bg-atencao-suave text-atencao',
   },
   alerta: {
-    caixa: 'border-alerta/25',
-    fundo: 'from-alerta/15',
+    caixa: 'border-alerta/30',
+    fundo: 'from-alerta/20',
+    brilho: 'bg-alerta/15',
     icone: 'bg-alerta-suave text-alerta border-alerta/30',
     total: 'bg-alerta-suave text-alerta',
   },
@@ -65,13 +70,24 @@ export function Painel({
   return (
     <section
       className={cn(
-        'bg-card mt-6 overflow-hidden rounded-3xl border shadow-sm',
+        'bg-card relative isolate mt-6 overflow-hidden rounded-3xl border shadow-md',
+        'inset-shadow-[0_1px_0_rgb(255_255_255/0.06)]',
         'bg-gradient-to-br via-transparent to-transparent',
         cores.caixa,
         cores.fundo,
         className,
       )}
     >
+      {/* Brilho suave no rodapé do painel, na cor do assunto. */}
+      {cores.brilho && (
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-8 -bottom-16 -z-10 h-28 rounded-full blur-3xl',
+            cores.brilho,
+          )}
+        />
+      )}
       <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-3 sm:px-4 sm:pt-4">
         <h2 className="flex min-w-0 items-center gap-3 text-lg font-semibold">
           <span

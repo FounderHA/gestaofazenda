@@ -44,7 +44,7 @@ const ESTADOS_REPRODUTIVOS = [
     ver: 'prenhas',
     rotulo: 'Prenhas',
     icone: CabecaBoi,
-    cor: 'border-sucesso/70 bg-sucesso/10 hover:bg-sucesso/20',
+    cor: 'border-sucesso/70 from-sucesso/25 to-sucesso/5 hover:from-sucesso/35',
     texto: 'text-sucesso',
   },
   {
@@ -52,7 +52,7 @@ const ESTADOS_REPRODUTIVOS = [
     ver: 'inseminadas',
     rotulo: 'Inseminadas',
     icone: Syringe,
-    cor: 'border-atencao/70 bg-atencao/10 hover:bg-atencao/20',
+    cor: 'border-atencao/70 from-atencao/25 to-atencao/5 hover:from-atencao/35',
     texto: 'text-atencao',
   },
   {
@@ -60,7 +60,7 @@ const ESTADOS_REPRODUTIVOS = [
     ver: 'vazias',
     rotulo: 'Vazias',
     icone: CircleX,
-    cor: 'border-alerta/70 bg-alerta/10 hover:bg-alerta/20',
+    cor: 'border-alerta/70 from-alerta/25 to-alerta/5 hover:from-alerta/35',
     texto: 'text-alerta',
   },
 ] as const
@@ -150,7 +150,7 @@ export function Dashboard() {
         <span className="bg-sucesso-suave text-sucesso border-sucesso/30 flex size-10 shrink-0 items-center justify-center rounded-xl border">
           <ChartLine className="size-5" aria-hidden />
         </span>
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Visão geral</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Visão geral</h1>
       </div>
       <p className="text-muted-foreground mt-2">Resumo da produção e reprodução da fazenda.</p>
 
@@ -194,12 +194,12 @@ export function Dashboard() {
               key={chave}
               to={`/rebanho?ver=${ver}`}
               className={cn(
-                'flex flex-col items-center rounded-2xl border-2 px-2 py-3 transition-colors',
+                'flex flex-col items-center rounded-2xl border-2 bg-gradient-to-b px-2 py-3 shadow-sm transition-colors',
                 cor,
               )}
             >
               <Icone className={cn('size-6', texto)} aria-hidden />
-              <span className={cn('mt-1 text-3xl font-bold tabular-nums', texto)}>
+              <span className={cn('mt-1 text-4xl font-bold tabular-nums', texto)}>
                 {numero(porEstado(chave))}
               </span>
               <span className="mt-1 text-sm font-medium">{rotulo}</span>
