@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Droplets,
   Hourglass,
+  ListTodo,
   Milk,
   Package,
   TriangleAlert,
@@ -21,7 +22,7 @@ import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoItem } from '@/pages/estoque/Estoque'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
-import { Painel } from '@/components/ui/painel'
+import { Painel, SubPainel } from '@/components/ui/painel'
 import { HeartPulse } from 'lucide-react'
 import { ABERTAS, listarAtividades, ordenar, type Atividade } from '@/lib/atividades'
 import { alerta, listarItens, type Item } from '@/lib/estoque'
@@ -180,7 +181,7 @@ export function Dashboard() {
         />
       </div>
 
-      {/* Estados reprodutivos (fêmeas ativas) */}
+      {/* Reprodução: situação das fêmeas e, embaixo, partos previstos (depois: desmame etc.). */}
       <Painel
         icone={HeartPulse}
         tom="sucesso"
@@ -206,82 +207,79 @@ export function Dashboard() {
             </Link>
           ))}
         </div>
+
+        <SubPainel
+          titulo="Próximos partos (30 dias)"
+          icone={CalendarDays}
+          total={carregando ? undefined : partos.length}
+        >
+          {carregando ? (
+            <EstadoVazio icone={Hourglass} texto="Carregando…" />
+          ) : partos.length === 0 ? (
+            <EstadoVazio icone={CabecaBoi} texto="Nenhum parto previsto." />
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {partos.map((p) => {
+                const animal = animais.find((a) => a.id === p.animalId)
+                if (!animal) return null
+                const dias = diasAte(p.previsao)
+                return (
+                  <li key={p.animalId}>
+                    <p
+                      className={cn(
+                        'mb-1 text-xs font-medium',
+                        dias < 0 ? 'text-alerta' : 'text-muted-foreground',
+                      )}
+                    >
+                      {dataBR(p.previsao)} ·{' '}
+                      {dias < 0
+                        ? `atrasado ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
+                        : dias === 0
+                          ? 'hoje'
+                          : dias === 1
+                            ? 'amanhã'
+                            : `em ${dias} dias`}
+                    </p>
+                    <CartaoAnimal animal={animal} />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </SubPainel>
       </Painel>
 
-      {/* Partos previstos logo depois da reprodução */}
+      {/* Atividades: as que aguardam confirmação (Admin) e as pendentes. */}
       <Painel
-        titulo="Próximos partos (30 dias)"
-        icone={CalendarDays}
-        total={carregando ? undefined : partos.length}
+        titulo="Atividades"
+        icone={ClipboardList}
+        tom="info"
+        total={carregando ? undefined : aguardando.length + pendentes.length}
+        linkPara="/atividades"
       >
-        {carregando ? (
-          <EstadoVazio icone={Hourglass} texto="Carregando…" />
-        ) : partos.length === 0 ? (
-          <EstadoVazio icone={CabecaBoi} texto="Nenhum parto previsto." />
-        ) : (
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            {partos.map((p) => {
-              const animal = animais.find((a) => a.id === p.animalId)
-              if (!animal) return null
-              const dias = diasAte(p.previsao)
-              return (
-                <li key={p.animalId}>
-                  <p
-                    className={cn(
-                      'mb-1 text-xs font-medium',
-                      dias < 0 ? 'text-alerta' : 'text-muted-foreground',
-                    )}
-                  >
-                    {dataBR(p.previsao)} ·{' '}
-                    {dias < 0
-                      ? `atrasado ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
-                      : dias === 0
-                        ? 'hoje'
-                        : dias === 1
-                          ? 'amanhã'
-                          : `em ${dias} dias`}
-                  </p>
-                  <CartaoAnimal animal={animal} />
+        {aguardando.length > 0 && (
+          <SubPainel
+            titulo="Aguardando sua confirmação"
+            icone={ClipboardCheck}
+            total={aguardando.length}
+            linkPara="/atividades?ver=aguardando"
+          >
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {aguardando.slice(0, 4).map((a) => (
+                <li key={a.id}>
+                  <CartaoAtividade atividade={a} materiaisFaltando={faltas.get(a.id)} />
                 </li>
-              )
-            })}
-          </ul>
+              ))}
+            </ul>
+          </SubPainel>
         )}
-      </Painel>
-
-      {aguardando.length > 0 && (
-        <Painel
-          titulo="Aguardando sua confirmação"
-          icone={ClipboardCheck}
-          tom="sucesso"
-          total={aguardando.length}
-          linkPara="/atividades?ver=aguardando"
-          className="mt-10"
-        >
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            {aguardando.slice(0, 4).map((a) => (
-              <li key={a.id}>
-                <CartaoAtividade atividade={a} materiaisFaltando={faltas.get(a.id)} />
-              </li>
-            ))}
-          </ul>
-        </Painel>
-      )}
-
-      <div className="md:grid md:grid-cols-2 md:items-start md:gap-6">
-        <Painel
-          titulo="Atividades pendentes"
-          icone={ClipboardList}
-          tom="info"
-          total={carregando ? undefined : pendentes.length}
-          linkPara="/atividades"
-        >
+        <SubPainel titulo="Pendentes" icone={ListTodo} total={carregando ? undefined : pendentes.length}>
           {carregando ? (
             <EstadoVazio icone={Hourglass} texto="Carregando…" />
           ) : pendentes.length === 0 ? (
             <EstadoVazio icone={CircleCheck} texto="Nenhuma atividade pendente." />
           ) : (
-            <ul className="grid grid-cols-1 gap-2">
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {pendentes.slice(0, 4).map((a) => (
                 <li key={a.id}>
                   <CartaoAtividade atividade={a} materiaisFaltando={faltas.get(a.id)} />
@@ -289,30 +287,30 @@ export function Dashboard() {
               ))}
             </ul>
           )}
-        </Painel>
+        </SubPainel>
+      </Painel>
 
-        <Painel
-          titulo="Estoque em alerta"
-          icone={TriangleAlert}
-          tom="alerta"
-          total={carregando ? undefined : estoque.length}
-          linkPara="/estoque?ver=alertas"
-        >
-          {carregando ? (
-            <EstadoVazio icone={Hourglass} texto="Carregando…" />
-          ) : estoque.length === 0 ? (
-            <EstadoVazio icone={Package} texto="Nenhum item abaixo do mínimo ou negativo." />
-          ) : (
-            <ul className="grid grid-cols-1 gap-2">
-              {estoque.slice(0, 4).map((i) => (
-                <li key={i.id}>
-                  <CartaoItem item={i} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Painel>
-      </div>
+      <Painel
+        titulo="Estoque em alerta"
+        icone={TriangleAlert}
+        tom="alerta"
+        total={carregando ? undefined : estoque.length}
+        linkPara="/estoque?ver=alertas"
+      >
+        {carregando ? (
+          <EstadoVazio icone={Hourglass} texto="Carregando…" />
+        ) : estoque.length === 0 ? (
+          <EstadoVazio icone={Package} texto="Nenhum item abaixo do mínimo ou negativo." />
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {estoque.slice(0, 4).map((i) => (
+              <li key={i.id}>
+                <CartaoItem item={i} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Painel>
     </div>
   )
 }
