@@ -117,7 +117,7 @@ export function AppLayout() {
           aria-label="Menu principal"
           className="bg-background/95 rounded-b-2xl border-b shadow-md backdrop-blur"
         >
-          <div className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-1.5 pb-1.5 md:justify-center md:px-6">
+          <div className="mx-auto flex w-full max-w-6xl gap-0.5 overflow-x-auto px-1.5 pb-1.5 md:justify-center md:gap-1 md:px-6">
             {abas.map(({ caminho, rotulo, icone: Icone }) => (
               <NavLink
                 key={caminho}
@@ -125,7 +125,7 @@ export function AppLayout() {
                 end={caminho === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-15 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-xs font-medium whitespace-nowrap transition-colors',
+                    'flex min-h-15 min-w-fit flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[11px] font-medium whitespace-nowrap transition-colors',
                     'md:min-h-12 md:flex-none md:flex-row md:gap-2 md:px-4 md:text-sm',
                     isActive
                       ? 'bg-marca text-marca-foreground font-semibold shadow-md'

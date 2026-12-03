@@ -1,4 +1,4 @@
-import { Building2, Contact, Syringe, Truck, Users } from 'lucide-react'
+import { Building2, Contact, Syringe, Truck, UserCheck, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/utils'
 
@@ -7,6 +7,7 @@ const ABAS = [
   { caminho: '/master/fazendas', rotulo: 'Fazendas', icone: Building2 },
   { caminho: '/master/proprietarios', rotulo: 'Donos', icone: Contact },
   { caminho: '/master/semen', rotulo: 'Sêmen', icone: Syringe },
+  { caminho: '/master/inseminadores', rotulo: 'Insemin.', icone: UserCheck },
   { caminho: '/master/fornecedores', rotulo: 'Fornec.', icone: Truck },
 ]
 
@@ -16,10 +17,10 @@ export function PainelMaster() {
     <section className="max-w-3xl">
       <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Painel do Master</h1>
       <p className="text-muted-foreground mt-1 text-sm">
-        Contas, acessos, fazendas, proprietários, sêmen e fornecedores. Só você vê esta área.
+        Contas, acessos, fazendas, proprietários, sêmen, inseminadores e fornecedores. Só você vê esta área.
       </p>
 
-      <div role="tablist" className="bg-muted mt-6 grid grid-cols-5 gap-1 rounded-xl p-1">
+      <div role="tablist" className="bg-muted mt-6 grid grid-cols-3 gap-1 rounded-xl p-1 sm:grid-cols-6">
         {ABAS.map(({ caminho, rotulo, icone: Icone }) => (
           <NavLink
             key={caminho}

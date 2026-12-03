@@ -17,6 +17,7 @@ import { FormItem } from '@/pages/estoque/FormItem'
 import { EscolherFazenda } from '@/pages/EscolherFazenda'
 import { FazendasMaster } from '@/pages/master/FazendasMaster'
 import { FornecedoresMaster } from '@/pages/master/FornecedoresMaster'
+import { InseminadoresMaster } from '@/pages/master/InseminadoresMaster'
 import { PainelMaster } from '@/pages/master/PainelMaster'
 import { ProprietariosMaster } from '@/pages/master/ProprietariosMaster'
 import { SemenMaster } from '@/pages/master/SemenMaster'
@@ -25,6 +26,8 @@ import { NaoEncontrada } from '@/pages/NaoEncontrada'
 import { FichaAnimal } from '@/pages/rebanho/FichaAnimal'
 import { FormAnimal } from '@/pages/rebanho/FormAnimal'
 import { Rebanho } from '@/pages/rebanho/Rebanho'
+import { FormProtocolo } from '@/pages/reproducao/FormProtocolo'
+import { Reproducao } from '@/pages/reproducao/Reproducao'
 
 export const rotas = [
   { path: '/entrar', element: <Entrar /> },
@@ -60,6 +63,23 @@ export const rotas = [
         element: (
           <ExigePapel papeis={['master', 'admin']}>
             <FormAnimal />
+          </ExigePapel>
+        ),
+      },
+      { path: 'reproducao', element: <Reproducao /> },
+      {
+        path: 'reproducao/modelos/novo',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormProtocolo />
+          </ExigePapel>
+        ),
+      },
+      {
+        path: 'reproducao/modelos/:id',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormProtocolo />
           </ExigePapel>
         ),
       },
@@ -139,6 +159,7 @@ export const rotas = [
           { path: 'fazendas', element: <FazendasMaster /> },
           { path: 'proprietarios', element: <ProprietariosMaster /> },
           { path: 'semen', element: <SemenMaster /> },
+          { path: 'inseminadores', element: <InseminadoresMaster /> },
           { path: 'fornecedores', element: <FornecedoresMaster /> },
         ],
       },
