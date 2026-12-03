@@ -315,3 +315,88 @@ export async function cancelarLote(id: string) {
   const { error } = await supabase.from('repro_batches').update({ status: 'cancelado' }).eq('id', id)
   if (error) throw erroDoBanco(error)
 }
+
+// ------------------------------------------------------------- Calendário
+
+export interface ItemCalendario {
+  passoId: string
+  loteId: string
+  loteNome: string
+  dia: number
+  nome: string
+  tipo: TipoPasso
+  data: string
+  feitoEm: string | null
+  vacas: number
+}
+
+type LinhaCalendario = {
+  id: string
+  day: number
+  name: string
+  kind: string
+  due_on: string
+  done_on: string | null
+  repro_batches: {
+    id: string
+    name: string
+    status: string
+    repro_batch_animals: { removed_on: string | null }[]
+  } | null
+}
+
+/** Todos os passos dos lotes em andamento, em ordem de data (para o calendário do Início). */
+export async function listarAgenda(fazendaId: string): Promise<ItemCalendario[]> {
+  const { data, error } = await supabase
+    .from('repro_batch_steps')
+    .select(
+      'id, day, name, kind, due_on, done_on, repro_batches!inner(id, name, status, repro_batch_animals(removed_on))',
+    )
+    .eq('farm_id', fazendaId)
+    .eq('repro_batches.status', 'ativo')
+    .order('due_on')
+  if (error) throw error
+  return (data as unknown as LinhaCalendario[]).map((l) => ({
+    passoId: l.id,
+    loteId: l.repro_batches?.id ?? '',
+    loteNome: l.repro_batches?.name ?? '',
+    dia: l.day,
+    nome: l.name,
+    tipo: l.kind as TipoPasso,
+    data: l.due_on,
+    feitoEm: l.done_on,
+    vacas: l.repro_batches?.repro_batch_animals.filter((v) => !v.removed_on).length ?? 0,
+  }))
+}
+
+/**
+ * Dias do mês para a grade do calendário (semanas de domingo a sábado).
+ * Os dias de fora do mês vêm como null. mes: 0 = janeiro.
+ */
+export function gradeDoMes(ano: number, mes: number): (string | null)[][] {
+  const primeiro = new Date(Date.UTC(ano, mes, 1)).getUTCDay()
+  const total = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate()
+  const celulas: (string | null)[] = Array(primeiro).fill(null)
+  for (let d = 1; d <= total; d++) {
+    celulas.push(`${ano}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`)
+  }
+  while (celulas.length % 7) celulas.push(null)
+  const semanas: (string | null)[][] = []
+  for (let i = 0; i < celulas.length; i += 7) semanas.push(celulas.slice(i, i + 7))
+  return semanas
+}
+
+export const NOMES_MES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+]

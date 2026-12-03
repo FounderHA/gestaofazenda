@@ -18,6 +18,7 @@ import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { CabecaBoi } from '@/components/icones/CabecaBoi'
 import { CartaoAtividade } from '@/components/atividades/CartaoAtividade'
+import { CalendarioAgenda } from '@/components/reproducao/CalendarioAgenda'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { CartaoItem } from '@/pages/estoque/Estoque'
 import { CartaoNumero } from '@/components/ui/cartao-numero'
@@ -29,6 +30,7 @@ import { alerta, listarItens, type Item } from '@/lib/estoque'
 import { estimativa, obterDiasOrdenha, obterMontante } from '@/lib/leite'
 import { faltasPorAtividade, listarMateriaisPendentes, type MaterialPendente } from '@/lib/materiais'
 import { diasAte, proximosPartos, type PartoPrevisto } from '@/lib/eventos'
+import { hojeISO, listarAgenda, type ItemCalendario } from '@/lib/lotes'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
@@ -72,6 +74,7 @@ interface Dados {
   atividades: Atividade[]
   estoque: Item[]
   materiais: MaterialPendente[]
+  agenda: ItemCalendario[]
   diasOrdenha: number[]
   montante: number
 }
@@ -88,7 +91,7 @@ export function Dashboard() {
   const [falhou, setFalhou] = useState(false)
 
   const carregar = useCallback(async () => {
-    const [animais, partos, atividades, itens, dias, montante, materiais] = await Promise.allSettled([
+    const [animais, partos, atividades, itens, dias, montante, materiais, agenda] = await Promise.allSettled([
       listarAnimais(fazendaId),
       proximosPartos(fazendaId, 30),
       listarAtividades(fazendaId),
@@ -96,8 +99,9 @@ export function Dashboard() {
       obterDiasOrdenha(fazendaId),
       obterMontante(fazendaId),
       listarMateriaisPendentes(fazendaId),
+      listarAgenda(fazendaId),
     ])
-    const todos = [animais, partos, atividades, itens, dias, montante, materiais]
+    const todos = [animais, partos, atividades, itens, dias, montante, materiais, agenda]
     return {
       falhou: todos.some((x) => x.status === 'rejected'),
       dados: {
@@ -108,6 +112,7 @@ export function Dashboard() {
         diasOrdenha: valor(dias, [0, 1, 2, 3, 4, 5, 6]),
         montante: valor(montante, 0),
         materiais: valor(materiais, []),
+        agenda: valor(agenda, []),
       },
     }
   }, [fazendaId])
@@ -144,6 +149,9 @@ export function Dashboard() {
   const aguardando = ehAdmin ? abertas.filter((a) => a.status === 'aguardando') : []
   const pendentes = ehAdmin ? abertas.filter((a) => a.status !== 'aguardando') : abertas
   const numero = (n: number) => (carregando ? '—' : n)
+  const agenda = dados?.agenda ?? []
+  const hoje = hojeISO()
+  const paraHoje = agenda.filter((i) => i.data === hoje && !i.feitoEm).length
 
   return (
     <div>
@@ -180,6 +188,22 @@ export function Dashboard() {
           para="/leite"
         />
       </div>
+
+      {/* Agenda: passos dos lotes de IATF no calendário do mês. */}
+      <Painel
+        titulo="Agenda"
+        icone={CalendarDays}
+        tom="sucesso"
+        total={carregando ? undefined : paraHoje}
+        linkPara="/reproducao"
+        linkRotulo="Ver lotes"
+      >
+        {carregando ? (
+          <EstadoVazio icone={Hourglass} texto="Carregando…" />
+        ) : (
+          <CalendarioAgenda itens={agenda} />
+        )}
+      </Painel>
 
       {/* Reprodução: situação das fêmeas e, embaixo, partos previstos (depois: desmame etc.). */}
       <Painel

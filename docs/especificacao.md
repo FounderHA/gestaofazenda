@@ -82,6 +82,8 @@ abas; depois, o conteúdo.
 - Itens de estoque **abaixo do mínimo** ou com **saldo negativo**.
 - Leite: produção estimada do dia × montante atual.
 - Partos previstos nos próximos 30 dias.
+- **Agenda**: calendário do mês com os passos dos lotes de IATF em andamento
+  (§14.4).
 
 Evolui aos poucos.
 
@@ -261,7 +263,7 @@ Fixo). Construída em 5 partes:
 2. **Lotes** ✅ — escolher modelo, data do D0, vacas e sêmen (por vaca, com
    "preencher todas"); a agenda do lote é montada sozinha; marcar cada passo
    como feito dá **saída no estoque** (dose por vaca × vacas no lote).
-3. **Calendário no Início** — dias com passos marcados; tocar no dia mostra o
+3. **Calendário no Início** ✅ — dias com passos marcados; tocar no dia mostra o
    que fazer.
 4. **IATF e repasse** — no dia da IATF, confirmar as vacas inseminadas e o
    inseminador (registra a inseminação de cada uma, desconta o sêmen); no
@@ -307,3 +309,14 @@ Lista por fazenda (nome). Usada na IATF e na inseminação avulsa (§6.4).
   lote (data e motivo, ex.: perdeu o implante).
 - **Cancelar** (Admin/Master): a agenda deixa de valer e as vacas ficam
   livres; o que saiu do estoque não volta.
+
+### 14.4 Calendário no Início
+
+- Calendário do mês (domingo a sábado) com bolinhas nos dias que têm passos
+  de lotes em andamento: verde = IATF, amarelo = passo, azul = repasse e
+  diagnóstico, vermelho = atrasado, cinza = feito.
+- Abre no dia de hoje; tocar num dia mostra a lista (passo, lote, número de
+  vacas) com link para o lote. Setas trocam o mês.
+- Aviso no topo com os passos atrasados (não feitos e com data passada).
+- Por enquanto só os passos dos protocolos (atividades e partos ficam para
+  depois).
