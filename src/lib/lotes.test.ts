@@ -3,6 +3,7 @@ import {
   agendaComDatas,
   diaSemana,
   dosesPorSemen,
+  gradeDoMes,
   nomeSugerido,
   podeEntrar,
   proximoPasso,
@@ -100,5 +101,34 @@ describe('vacas do lote', () => {
       ['s1', 2],
       ['s2', 1],
     ])
+  })
+})
+
+describe('gradeDoMes', () => {
+  it('começa no domingo e completa as semanas', () => {
+    // Dezembro de 2026 começa numa terça.
+    const grade = gradeDoMes(2026, 11)
+    expect(grade[0]).toEqual([
+      null,
+      null,
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+    ])
+    expect(grade.at(-1)).toEqual([
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      null,
+      null,
+    ])
+    expect(grade.every((s) => s.length === 7)).toBe(true)
+  })
+  it('fevereiro de ano não bissexto', () => {
+    expect(gradeDoMes(2027, 1).flat().filter(Boolean)).toHaveLength(28)
   })
 })
