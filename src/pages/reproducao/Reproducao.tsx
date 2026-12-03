@@ -1,29 +1,36 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, HeartPulse, Hourglass, ListChecks, Plus } from 'lucide-react'
+import { ChevronRight, HeartPulse, Hourglass, Layers, ListChecks, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Painel } from '@/components/ui/painel'
 import { Pilula } from '@/components/ui/pilula'
-import { listarProtocolos, resumoDoModelo, type Protocolo } from '@/lib/reproducao'
+import { diaMes, listarLotes, proximoPasso, situacaoPasso, vacasNoLote, type Lote } from '@/lib/lotes'
+import { dataBR } from '@/lib/rebanho'
+import { listarProtocolos, rotuloDia, resumoDoModelo, type Protocolo } from '@/lib/reproducao'
 import { cn } from '@/lib/utils'
 
-/**
- * Aba Reprodução (IATF). Etapa 1: modelos de protocolo. Os lotes e a agenda
- * chegam nas próximas etapas.
- */
+/** Aba Reprodução (IATF): lotes em andamento, lotes anteriores e modelos de protocolo. */
 export function Reproducao() {
   const sessao = useSessaoLogada()
   const fazendaId = sessao.fazendaAtiva!.id
   const podeEditar = papelAtual(sessao) !== 'operator'
   const [modelos, setModelos] = useState<Protocolo[] | null>(null)
+  const [lotes, setLotes] = useState<Lote[] | null>(null)
+  const [verAnteriores, setVerAnteriores] = useState(false)
   const [erro, setErro] = useState(false)
 
   useEffect(() => {
-    listarProtocolos(fazendaId)
-      .then(setModelos)
+    Promise.all([listarProtocolos(fazendaId), listarLotes(fazendaId)])
+      .then(([m, l]) => {
+        setModelos(m)
+        setLotes(l)
+      })
       .catch(() => setErro(true))
   }, [fazendaId])
+
+  const emAndamento = lotes?.filter((l) => l.status === 'ativo') ?? []
+  const anteriores = lotes?.filter((l) => l.status !== 'ativo') ?? []
 
   return (
     <div>
@@ -37,9 +44,59 @@ export function Reproducao() {
 
       {erro && (
         <p role="alert" className="bg-alerta-suave text-alerta mt-4 rounded-md px-3 py-2 text-sm font-medium">
-          Não foi possível carregar os modelos. Confira a internet e tente de novo.
+          Não foi possível carregar os dados. Confira a internet e tente de novo.
         </p>
       )}
+
+      <Painel
+        titulo="Lotes em andamento"
+        icone={Layers}
+        tom="info"
+        total={lotes ? emAndamento.length : undefined}
+      >
+        {podeEditar && (
+          <Link
+            to="/reproducao/lotes/novo"
+            className="bg-marca text-marca-foreground hover:bg-marca/90 mb-3 inline-flex h-11 items-center gap-2 rounded-md px-4 font-medium"
+          >
+            <Plus className="size-5" aria-hidden />
+            Novo lote
+          </Link>
+        )}
+        {lotes === null ? (
+          <EstadoVazio icone={Hourglass} texto="Carregando…" />
+        ) : emAndamento.length === 0 ? (
+          <EstadoVazio icone={Layers} texto="Nenhum lote em andamento." />
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {emAndamento.map((l) => (
+              <li key={l.id}>
+                <CartaoLote lote={l} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {anteriores.length > 0 && (
+          <div className="mt-3">
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground text-sm font-medium underline-offset-2 hover:underline"
+              onClick={() => setVerAnteriores((v) => !v)}
+            >
+              {verAnteriores ? 'Esconder' : 'Ver'} lotes encerrados e cancelados ({anteriores.length})
+            </button>
+            {verAnteriores && (
+              <ul className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
+                {anteriores.map((l) => (
+                  <li key={l.id}>
+                    <CartaoLote lote={l} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Painel>
 
       <Painel
         titulo="Modelos de protocolo"
@@ -111,5 +168,43 @@ function CartaoModelo({ modelo: m, clicavel }: { modelo: Protocolo; clicavel: bo
     </Link>
   ) : (
     <div className={classes}>{conteudo}</div>
+  )
+}
+
+function CartaoLote({ lote: l }: { lote: Lote }) {
+  const prox = proximoPasso(l)
+  const situacao = prox ? situacaoPasso(prox) : null
+  const vacas = vacasNoLote(l).length
+  return (
+    <Link
+      to={`/reproducao/lotes/${l.id}`}
+      className={cn(
+        'bg-card hover:bg-muted flex items-center gap-3 rounded-xl border px-3 py-3 transition-colors',
+        l.status !== 'ativo' && 'opacity-70',
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold">{l.nome}</span>
+          {l.status === 'cancelado' && <Pilula tom="neutro">Cancelado</Pilula>}
+          {l.status === 'encerrado' && <Pilula tom="neutro">Encerrado</Pilula>}
+        </span>
+        <span className="text-muted-foreground mt-0.5 block text-sm">
+          {l.modeloNome} · D0 {dataBR(l.inicio)} · {vacas} {vacas === 1 ? 'vaca' : 'vacas'}
+        </span>
+        {l.status === 'ativo' && prox && (
+          <span
+            className={cn(
+              'mt-1 block text-sm font-medium',
+              situacao === 'atrasado' ? 'text-alerta' : situacao === 'hoje' ? 'text-sucesso' : '',
+            )}
+          >
+            {situacao === 'hoje' ? 'Hoje' : situacao === 'atrasado' ? 'Atrasado' : 'Próximo'}:{' '}
+            {rotuloDia(prox.dia)} em {diaMes(prox.data)} — {prox.nome}
+          </span>
+        )}
+      </span>
+      <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+    </Link>
   )
 }

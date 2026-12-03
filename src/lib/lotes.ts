@@ -1,0 +1,317 @@
+import { diasAte } from '@/lib/eventos'
+import type { Animal, EstadoReprodutivo } from '@/lib/rebanho'
+import { agendaDoModelo, type ItemAgenda, type Protocolo } from '@/lib/reproducao'
+import { supabase } from '@/lib/supabase'
+
+/*
+ * Reprodução — Etapa 2: lotes de IATF. O lote copia o modelo na criação e
+ * tem a própria agenda (D0 + dia de cada passo). Marcar um passo comum como
+ * feito dá saída no estoque (dose por vaca × vacas no lote). IATF, repasse e
+ * diagnóstico têm lançamento próprio nas próximas etapas.
+ */
+
+export type StatusLote = 'ativo' | 'encerrado' | 'cancelado'
+export type TipoPasso = ItemAgenda['tipo']
+export type SituacaoPasso = 'feito' | 'hoje' | 'atrasado' | 'futuro'
+
+export interface ProdutoLote {
+  itemId: string
+  nome: string
+  sigla: string
+  dose: number
+}
+
+export interface PassoLote {
+  id: string
+  dia: number
+  nome: string
+  tipo: TipoPasso
+  data: string
+  feitoEm: string | null
+  feitoPor: string | null
+  produtos: ProdutoLote[]
+}
+
+export interface VacaLote {
+  id: string
+  animalId: string
+  codigo: string
+  nome: string | null
+  marcacao: string | null
+  estado: EstadoReprodutivo | null
+  semenId: string | null
+  saiuEm: string | null
+  motivo: string | null
+}
+
+export interface Lote {
+  id: string
+  nome: string
+  modeloNome: string
+  inicio: string
+  status: StatusLote
+  repasse: boolean
+  obs: string | null
+  passos: PassoLote[]
+  vacas: VacaLote[]
+}
+
+// ------------------------------------------------------------------ Datas
+
+/** "2026-12-01" + 9 → "2026-12-10" */
+export function somarDias(iso: string, dias: number): string {
+  const [a, m, d] = iso.split('-').map(Number)
+  const x = new Date(Date.UTC(a, m - 1, d + dias))
+  return x.toISOString().slice(0, 10)
+}
+
+export function hojeISO(base = new Date()): string {
+  return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`
+}
+
+/** "03/12" */
+export function diaMes(iso: string): string {
+  const [, m, d] = iso.split('-')
+  return `${d}/${m}`
+}
+
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+/** "qua" */
+export function diaSemana(iso: string): string {
+  const [a, m, d] = iso.split('-').map(Number)
+  return SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]
+}
+
+// ---------------------------------------------------------------- Regras
+
+/** Agenda do modelo com as datas, a partir do D0 escolhido (prévia do novo lote). */
+export function agendaComDatas(
+  modelo: Pick<Protocolo, 'passos' | 'repasse' | 'diasRepasse' | 'diasDiagnostico'>,
+  inicio: string,
+) {
+  return agendaDoModelo(modelo).map((i) => ({ ...i, data: somarDias(inicio, i.dia) }))
+}
+
+export function situacaoPasso(p: Pick<PassoLote, 'data' | 'feitoEm'>, hoje = new Date()): SituacaoPasso {
+  if (p.feitoEm) return 'feito'
+  const dias = diasAte(p.data, hoje)
+  return dias === 0 ? 'hoje' : dias < 0 ? 'atrasado' : 'futuro'
+}
+
+/** Primeiro passo ainda não feito (a agenda já vem em ordem). */
+export function proximoPasso(l: Pick<Lote, 'passos'>): PassoLote | null {
+  return l.passos.find((p) => !p.feitoEm) ?? null
+}
+
+export const vacasNoLote = (l: Pick<Lote, 'vacas'>) => l.vacas.filter((v) => !v.saiuEm)
+
+/** Pode entrar num lote: fêmea na fazenda, não prenha e fora de outro lote em andamento. */
+export function podeEntrar(a: Animal, emLote: Set<string>): boolean {
+  return a.sexo === 'femea' && a.situacao === 'na_fazenda' && a.estado !== 'prenha' && !emLote.has(a.id)
+}
+
+/** Doses de cada sêmen escolhidas para as vacas: Map(sêmen → quantidade). */
+export function dosesPorSemen(vacas: { semenId: string | null }[]): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const v of vacas) if (v.semenId) m.set(v.semenId, (m.get(v.semenId) ?? 0) + 1)
+  return m
+}
+
+export function nomeSugerido(inicio: string): string {
+  const [a, m, d] = inicio.split('-')
+  return `IATF ${d}/${m}/${a}`
+}
+
+// ----------------------------------------------------------------- Dados
+
+type LinhaLote = {
+  id: string
+  name: string
+  protocol_name: string
+  start_date: string
+  status: string
+  bull_exposure: boolean
+  notes: string | null
+  repro_batch_steps: {
+    id: string
+    day: number
+    name: string
+    kind: string
+    due_on: string
+    done_on: string | null
+    done_by: string | null
+    repro_batch_step_products: {
+      dose_per_animal: number
+      stock_items: { id: string; name: string; units: { abbreviation: string } | null } | null
+    }[]
+  }[]
+  repro_batch_animals: {
+    id: string
+    animal_id: string
+    semen_id: string | null
+    removed_on: string | null
+    removed_reason: string | null
+    animals: {
+      code: string
+      name: string | null
+      marking_number: string | null
+      repro_status: string | null
+    } | null
+  }[]
+}
+
+const CAMPOS_LOTE =
+  'id, name, protocol_name, start_date, status, bull_exposure, notes, repro_batch_steps(id, day, name, kind, due_on, done_on, done_by, repro_batch_step_products(dose_per_animal, stock_items(id, name, units(abbreviation)))), repro_batch_animals(id, animal_id, semen_id, removed_on, removed_reason, animals(code, name, marking_number, repro_status))'
+
+function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
+  return {
+    id: l.id,
+    nome: l.name,
+    modeloNome: l.protocol_name,
+    inicio: l.start_date,
+    status: l.status as StatusLote,
+    repasse: l.bull_exposure,
+    obs: l.notes,
+    passos: l.repro_batch_steps
+      .map((s) => ({
+        id: s.id,
+        dia: s.day,
+        nome: s.name,
+        tipo: s.kind as TipoPasso,
+        data: s.due_on,
+        feitoEm: s.done_on,
+        feitoPor: s.done_by ? (nomes.get(s.done_by) ?? null) : null,
+        produtos: s.repro_batch_step_products.map((p) => ({
+          itemId: p.stock_items?.id ?? '',
+          nome: p.stock_items?.name ?? '',
+          sigla: p.stock_items?.units?.abbreviation ?? '',
+          dose: Number(p.dose_per_animal),
+        })),
+      }))
+      .sort((a, b) => a.dia - b.dia),
+    vacas: l.repro_batch_animals
+      .map((v) => ({
+        id: v.id,
+        animalId: v.animal_id,
+        codigo: v.animals?.code ?? '',
+        nome: v.animals?.name ?? null,
+        marcacao: v.animals?.marking_number ?? null,
+        estado: (v.animals?.repro_status ?? null) as EstadoReprodutivo | null,
+        semenId: v.semen_id,
+        saiuEm: v.removed_on,
+        motivo: v.removed_reason,
+      }))
+      .sort(
+        (a, b) => Number(Boolean(a.saiuEm)) - Number(Boolean(b.saiuEm)) || a.codigo.localeCompare(b.codigo),
+      ),
+  }
+}
+
+async function nomesDe(ids: (string | null)[]): Promise<Map<string, string>> {
+  const unicos = [...new Set(ids.filter((v): v is string => Boolean(v)))]
+  const nomes = new Map<string, string>()
+  if (unicos.length) {
+    const { data } = await supabase.from('profiles').select('id, full_name, email').in('id', unicos)
+    data?.forEach((p) => nomes.set(p.id, p.full_name || p.email))
+  }
+  return nomes
+}
+
+export async function listarLotes(fazendaId: string): Promise<Lote[]> {
+  const { data, error } = await supabase
+    .from('repro_batches')
+    .select(CAMPOS_LOTE)
+    .eq('farm_id', fazendaId)
+    .order('start_date', { ascending: false })
+  if (error) throw error
+  return (data as unknown as LinhaLote[]).map((l) => paraLote(l, new Map()))
+}
+
+export async function obterLote(id: string): Promise<Lote | null> {
+  const { data, error } = await supabase.from('repro_batches').select(CAMPOS_LOTE).eq('id', id).maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const linha = data as unknown as LinhaLote
+  return paraLote(linha, await nomesDe(linha.repro_batch_steps.map((s) => s.done_by)))
+}
+
+/** Ids das vacas que já estão num lote em andamento. */
+export async function vacasEmLotesAtivos(fazendaId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('repro_batch_animals')
+    .select('animal_id, repro_batches!inner(status)')
+    .eq('farm_id', fazendaId)
+    .is('removed_on', null)
+    .eq('repro_batches.status', 'ativo')
+  if (error) throw error
+  return new Set(data.map((x) => x.animal_id))
+}
+
+function erroDoBanco(error: { code?: string; message: string }): Error {
+  if (error.code === '23514' || error.code === '42501') return new Error(error.message)
+  return new Error('Não foi possível salvar. Tente de novo.')
+}
+
+export interface DadosLote {
+  nome: string
+  modeloId: string
+  inicio: string
+  obs: string
+  vacas: { animalId: string; semenId: string }[]
+}
+
+export async function criarLote(fazendaId: string, d: DadosLote): Promise<string> {
+  if (!d.modeloId) throw new Error('Escolha o modelo de protocolo.')
+  if (!d.inicio) throw new Error('Informe a data do D0.')
+  if (d.vacas.length === 0) throw new Error('Escolha pelo menos uma vaca.')
+  const id = crypto.randomUUID()
+  const { error } = await supabase.rpc('create_repro_batch', {
+    p_id: id,
+    p_farm: fazendaId,
+    p_data: {
+      name: d.nome.trim() || nomeSugerido(d.inicio),
+      protocol_id: d.modeloId,
+      start_date: d.inicio,
+      notes: d.obs.trim() || null,
+      animals: d.vacas.map((v) => ({ animal_id: v.animalId, semen_id: v.semenId || null })),
+    },
+  })
+  if (error) throw erroDoBanco(error)
+  return id
+}
+
+export async function marcarPassoFeito(passoId: string, data: string) {
+  const { error } = await supabase.rpc('complete_repro_batch_step', { p_step: passoId, p_date: data })
+  if (error) throw erroDoBanco(error)
+}
+
+export async function trocarSemen(vacaLoteId: string, semenId: string) {
+  const { error } = await supabase
+    .from('repro_batch_animals')
+    .update({ semen_id: semenId || null })
+    .eq('id', vacaLoteId)
+  if (error) throw erroDoBanco(error)
+}
+
+export async function tirarDoLote(vacaLoteId: string, data: string, motivo: string) {
+  const { error } = await supabase
+    .from('repro_batch_animals')
+    .update({ removed_on: data, removed_reason: motivo.trim() || null })
+    .eq('id', vacaLoteId)
+  if (error) throw erroDoBanco(error)
+}
+
+export async function incluirNoLote(fazendaId: string, loteId: string, animalId: string, semenId: string) {
+  const { error } = await supabase.from('repro_batch_animals').insert({
+    farm_id: fazendaId,
+    batch_id: loteId,
+    animal_id: animalId,
+    semen_id: semenId || null,
+  })
+  if (error) throw erroDoBanco(error)
+}
+
+export async function cancelarLote(id: string) {
+  const { error } = await supabase.from('repro_batches').update({ status: 'cancelado' }).eq('id', id)
+  if (error) throw erroDoBanco(error)
+}

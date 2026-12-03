@@ -1,0 +1,555 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, Check, CircleCheck, LogOut, Plus, X } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { papelAtual, useSessaoLogada } from '@/app/sessao'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Pilula } from '@/components/ui/pilula'
+import { Select } from '@/components/ui/select'
+import { formatarCodigo } from '@/lib/codigo-animal'
+import { quantidadeBR } from '@/lib/estoque'
+import { listarSemen, type Semen } from '@/lib/eventos'
+import {
+  cancelarLote,
+  diaMes,
+  diaSemana,
+  hojeISO,
+  incluirNoLote,
+  marcarPassoFeito,
+  obterLote,
+  podeEntrar,
+  situacaoPasso,
+  tirarDoLote,
+  trocarSemen,
+  vacasEmLotesAtivos,
+  vacasNoLote,
+  type Lote,
+  type PassoLote,
+  type VacaLote,
+} from '@/lib/lotes'
+import { dataBR, listarAnimais, NOME_ESTADO, rotuloAnimal, type Animal } from '@/lib/rebanho'
+import { rotuloDia } from '@/lib/reproducao'
+import { cn } from '@/lib/utils'
+
+const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
+const NOME_STATUS = { ativo: 'Em andamento', encerrado: 'Encerrado', cancelado: 'Cancelado' } as const
+const PROXIMAS: Record<string, string> = {
+  iatf: 'O lançamento da IATF chega na próxima atualização.',
+  repasse: 'O lançamento do repasse chega na próxima atualização.',
+  diagnostico: 'O lançamento do diagnóstico chega numa próxima atualização.',
+}
+
+/** Tela do lote (/reproducao/lotes/:id): agenda, passos feitos e vacas. */
+export function DetalheLote() {
+  const { id } = useParams()
+  const sessao = useSessaoLogada()
+  const fazendaId = sessao.fazendaAtiva!.id
+  const ehAdmin = papelAtual(sessao) !== 'operator'
+  const [lote, setLote] = useState<Lote | null | undefined>(undefined)
+  const [semens, setSemens] = useState<Semen[]>([])
+  const [fazendo, setFazendo] = useState<PassoLote | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [cancelando, setCancelando] = useState(false)
+
+  const carregar = useCallback(() => {
+    Promise.all([obterLote(id!), listarSemen(fazendaId)])
+      .then(([l, s]) => {
+        setLote(l)
+        setSemens(s)
+      })
+      .catch(() => setErro('Não foi possível carregar o lote.'))
+  }, [id, fazendaId])
+  useEffect(carregar, [carregar])
+
+  if (lote === undefined) return <p className="text-muted-foreground text-sm">{erro ?? 'Carregando…'}</p>
+  if (lote === null) return <p className="text-muted-foreground text-sm">Lote não encontrado.</p>
+
+  const ativo = lote.status === 'ativo'
+  const noLote = vacasNoLote(lote)
+  const iatfFeita = lote.passos.some((p) => p.tipo === 'iatf' && p.feitoEm)
+  const podeMexerVacas = ehAdmin && ativo && !iatfFeita
+
+  async function acao(f: () => Promise<void>) {
+    setErro(null)
+    try {
+      await f()
+      carregar()
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+    }
+  }
+
+  return (
+    <section className="max-w-3xl">
+      <Link
+        to="/reproducao"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Reprodução
+      </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">{lote.nome}</h1>
+        <Pilula tom={ativo ? 'sucesso' : 'neutro'}>{NOME_STATUS[lote.status]}</Pilula>
+      </div>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {lote.modeloNome} · D0 em {dataBR(lote.inicio)} · {noLote.length}{' '}
+        {noLote.length === 1 ? 'vaca' : 'vacas'}
+      </p>
+      {lote.obs && <p className="mt-2 text-sm">{lote.obs}</p>}
+
+      {erro && (
+        <p role="alert" className="bg-alerta-suave text-alerta mt-4 rounded-md px-3 py-2 text-sm font-medium">
+          {erro}
+        </p>
+      )}
+
+      {/* Agenda */}
+      <h2 className="mt-6 text-lg font-semibold">Agenda</h2>
+      <ol className="mt-3 space-y-2">
+        {lote.passos.map((p) => (
+          <ItemAgenda
+            key={p.id}
+            passo={p}
+            vacas={noLote.length}
+            podeMarcar={ativo && p.tipo === 'passo' && noLote.length > 0}
+            aoMarcar={() => setFazendo(p)}
+          />
+        ))}
+      </ol>
+
+      {/* Vacas */}
+      <h2 className="mt-8 flex items-center gap-2 text-lg font-semibold">
+        Vacas
+        <Pilula tom="neutro">{noLote.length}</Pilula>
+      </h2>
+      {!iatfFeita && ativo && (
+        <p className="text-muted-foreground mt-1 text-sm">O sêmen pode ser trocado até o dia da IATF.</p>
+      )}
+      <ul className="mt-3 space-y-2">
+        {lote.vacas.map((v) => (
+          <ItemVaca
+            key={v.id}
+            vaca={v}
+            semens={semens}
+            podeMexer={podeMexerVacas}
+            trocar={(s) => acao(() => trocarSemen(v.id, s))}
+            tirar={(data, motivo) => acao(() => tirarDoLote(v.id, data, motivo))}
+          />
+        ))}
+      </ul>
+      {podeMexerVacas && (
+        <IncluirVaca
+          fazendaId={fazendaId}
+          semens={semens}
+          incluir={(animalId, semenId) => acao(() => incluirNoLote(fazendaId, lote.id, animalId, semenId))}
+        />
+      )}
+
+      {ehAdmin && ativo && (
+        <div className="mt-10 border-t pt-4">
+          {cancelando ? (
+            <div className="bg-alerta-suave space-y-3 rounded-xl p-4">
+              <p className="text-alerta font-medium">
+                Cancelar o lote? A agenda some do calendário e as vacas ficam livres para outro lote. O que já
+                saiu do estoque não volta.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="destructive" onClick={() => acao(() => cancelarLote(lote.id))}>
+                  Sim, cancelar lote
+                </Button>
+                <Button variant="ghost" onClick={() => setCancelando(false)}>
+                  Voltar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="ghost" className="text-alerta" onClick={() => setCancelando(true)}>
+              Cancelar lote
+            </Button>
+          )}
+        </div>
+      )}
+
+      {fazendo && (
+        <JanelaFeito
+          passo={fazendo}
+          vacas={noLote.length}
+          fechar={() => setFazendo(null)}
+          confirmar={async (data) => {
+            await marcarPassoFeito(fazendo.id, data)
+            setFazendo(null)
+            carregar()
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
+function ItemAgenda({
+  passo: p,
+  vacas,
+  podeMarcar,
+  aoMarcar,
+}: {
+  passo: PassoLote
+  vacas: number
+  podeMarcar: boolean
+  aoMarcar: () => void
+}) {
+  const situacao = situacaoPasso(p)
+  return (
+    <li
+      className={cn(
+        'bg-card rounded-xl border p-3',
+        situacao === 'hoje' && 'border-marca/70',
+        situacao === 'atrasado' && 'border-alerta/60',
+        situacao === 'feito' && 'opacity-80',
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            'w-12 shrink-0 rounded-md px-1.5 py-0.5 text-center text-sm font-bold tabular-nums',
+            p.tipo === 'iatf'
+              ? 'bg-marca text-marca-foreground'
+              : p.tipo === 'passo'
+                ? 'bg-muted'
+                : 'bg-info-suave text-info',
+          )}
+        >
+          {rotuloDia(p.dia)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-sm font-semibold tabular-nums">
+              {diaSemana(p.data)} {diaMes(p.data)}
+            </span>
+            {situacao === 'hoje' && <Pilula tom="sucesso">Hoje</Pilula>}
+            {situacao === 'atrasado' && <Pilula tom="alerta">Atrasado</Pilula>}
+          </p>
+          <p className="mt-0.5 font-medium">{p.nome}</p>
+          {p.produtos.length > 0 && (
+            <ul className="text-muted-foreground mt-1 text-sm">
+              {p.produtos.map((x) => (
+                <li key={x.itemId}>
+                  {x.nome}: {quantidadeBR(x.dose)} {x.sigla} × {vacas} = {quantidadeBR(x.dose * vacas)}{' '}
+                  {x.sigla}
+                </li>
+              ))}
+            </ul>
+          )}
+          {p.feitoEm ? (
+            <p className="text-sucesso mt-1 flex items-center gap-1 text-sm font-medium">
+              <CircleCheck className="size-4" aria-hidden />
+              Feito em {diaMes(p.feitoEm)}
+              {p.feitoPor ? ` por ${p.feitoPor}` : ''}
+            </p>
+          ) : (
+            PROXIMAS[p.tipo] && <p className="text-muted-foreground mt-1 text-xs">{PROXIMAS[p.tipo]}</p>
+          )}
+        </div>
+      </div>
+      {podeMarcar && !p.feitoEm && (
+        <Button
+          className="mt-3 w-full sm:w-auto"
+          variant={situacao === 'futuro' ? 'outline' : 'default'}
+          onClick={aoMarcar}
+        >
+          <Check aria-hidden />
+          Marcar como feito
+        </Button>
+      )}
+    </li>
+  )
+}
+
+function ItemVaca({
+  vaca: v,
+  semens,
+  podeMexer,
+  trocar,
+  tirar,
+}: {
+  vaca: VacaLote
+  semens: Semen[]
+  podeMexer: boolean
+  trocar: (semenId: string) => void
+  tirar: (data: string, motivo: string) => void
+}) {
+  const [tirando, setTirando] = useState(false)
+  const [data, setData] = useState(() => hojeISO())
+  const [motivo, setMotivo] = useState('')
+  const semen = semens.find((s) => s.id === v.semenId)
+  const rotulo = rotuloAnimal(v)
+
+  return (
+    <li className={cn('bg-card rounded-xl border px-3 py-2.5', v.saiuEm && 'opacity-60')}>
+      <div className="flex items-center gap-3">
+        <Link
+          to={`/rebanho/${v.animalId}`}
+          className="bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-sm font-bold hover:underline"
+        >
+          {formatarCodigo(v.codigo)}
+        </Link>
+        <span className={cn('min-w-0 flex-1 truncate font-medium', v.saiuEm && 'line-through')}>
+          {rotulo}
+        </span>
+        {v.estado && !v.saiuEm && <Pilula tom={TOM_ESTADO[v.estado]}>{NOME_ESTADO[v.estado]}</Pilula>}
+        {podeMexer && !v.saiuEm && !tirando && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Tirar ${rotulo} do lote`}
+            onClick={() => setTirando(true)}
+          >
+            <LogOut aria-hidden />
+          </Button>
+        )}
+      </div>
+      {v.saiuEm ? (
+        <p className="text-muted-foreground mt-1 text-sm">
+          Saiu do lote em {diaMes(v.saiuEm)}
+          {v.motivo ? ` — ${v.motivo}` : ''}
+        </p>
+      ) : podeMexer ? (
+        <Select
+          aria-label={`Sêmen de ${rotulo}`}
+          className="mt-2"
+          value={v.semenId ?? ''}
+          onChange={(e) => trocar(e.target.value)}
+        >
+          <option value="">Sêmen: não escolhido</option>
+          {semens
+            .filter((s) => s.saldo > 0 || s.id === v.semenId)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.codigo} — {s.touro} ({s.saldo} {s.saldo === 1 ? 'dose' : 'doses'})
+              </option>
+            ))}
+        </Select>
+      ) : (
+        <p className="text-muted-foreground mt-1 text-sm">
+          Sêmen: {semen ? `${semen.codigo} — ${semen.touro}` : 'não escolhido'}
+        </p>
+      )}
+      {tirando && (
+        <div className="bg-muted/50 mt-3 space-y-3 rounded-lg p-3">
+          <p className="text-sm font-medium">Tirar {rotulo} do lote</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo id={`saida-data-${v.id}`} rotulo="Data">
+              <Input
+                id={`saida-data-${v.id}`}
+                type="date"
+                value={data}
+                onChange={(e) => setData(e.target.value)}
+              />
+            </Campo>
+            <Campo id={`saida-motivo-${v.id}`} rotulo="Motivo (opcional)">
+              <Input
+                id={`saida-motivo-${v.id}`}
+                maxLength={200}
+                placeholder="Ex.: perdeu o implante"
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+            </Campo>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={!data} onClick={() => tirar(data, motivo)}>
+              Confirmar saída
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setTirando(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function IncluirVaca({
+  fazendaId,
+  semens,
+  incluir,
+}: {
+  fazendaId: string
+  semens: Semen[]
+  incluir: (animalId: string, semenId: string) => void
+}) {
+  const [aberto, setAberto] = useState(false)
+  const [opcoes, setOpcoes] = useState<Animal[] | null>(null)
+  const [animalId, setAnimalId] = useState('')
+  const [semenId, setSemenId] = useState('')
+
+  useEffect(() => {
+    if (!aberto) return
+    Promise.all([listarAnimais(fazendaId), vacasEmLotesAtivos(fazendaId)])
+      .then(([a, emLote]) => setOpcoes(a.filter((x) => podeEntrar(x, emLote))))
+      .catch(() => setOpcoes([]))
+  }, [aberto, fazendaId])
+
+  if (!aberto) {
+    return (
+      <Button variant="outline" className="mt-3" onClick={() => setAberto(true)}>
+        <Plus aria-hidden />
+        Incluir vaca
+      </Button>
+    )
+  }
+  return (
+    <div className="bg-card mt-3 space-y-3 rounded-xl border p-3">
+      <div className="flex items-center justify-between">
+        <p className="font-medium">Incluir vaca no lote</p>
+        <Button variant="ghost" size="icon" aria-label="Fechar" onClick={() => setAberto(false)}>
+          <X aria-hidden />
+        </Button>
+      </div>
+      <Select aria-label="Vaca" value={animalId} onChange={(e) => setAnimalId(e.target.value)}>
+        <option value="">{opcoes === null ? 'Carregando…' : 'Escolha a vaca'}</option>
+        {opcoes?.map((a) => (
+          <option key={a.id} value={a.id}>
+            {formatarCodigo(a.codigo)} — {rotuloAnimal(a)}
+          </option>
+        ))}
+      </Select>
+      <Select
+        aria-label="Sêmen da vaca incluída"
+        value={semenId}
+        onChange={(e) => setSemenId(e.target.value)}
+      >
+        <option value="">Sêmen: escolher depois</option>
+        {semens
+          .filter((s) => s.saldo > 0)
+          .map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.codigo} — {s.touro}
+            </option>
+          ))}
+      </Select>
+      <Button
+        disabled={!animalId}
+        onClick={() => {
+          incluir(animalId, semenId)
+          setAberto(false)
+          setAnimalId('')
+          setSemenId('')
+        }}
+      >
+        Incluir
+      </Button>
+    </div>
+  )
+}
+
+/** Confirma o passo feito e mostra o que vai sair do estoque. */
+function JanelaFeito({
+  passo,
+  vacas,
+  fechar,
+  confirmar,
+}: {
+  passo: PassoLote
+  vacas: number
+  fechar: () => void
+  confirmar: (data: string) => Promise<void>
+}) {
+  const [data, setData] = useState(() => hojeISO())
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [fechar])
+
+  async function enviar() {
+    setErro(null)
+    setEnviando(true)
+    try {
+      await confirmar(data)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      setEnviando(false)
+    }
+  }
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+      onClick={fechar}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-feito"
+        className="bg-card w-full max-w-md rounded-2xl border p-4 shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="titulo-feito" className="text-lg font-semibold">
+              {rotuloDia(passo.dia)}: marcar como feito
+            </h2>
+            <p className="text-muted-foreground text-sm">{passo.nome}</p>
+          </div>
+          <Button size="icon" variant="ghost" aria-label="Fechar" onClick={fechar}>
+            <X aria-hidden />
+          </Button>
+        </div>
+        <div className="mt-3">
+          <Campo id="feito-data" rotulo="Feito em">
+            <Input id="feito-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          </Campo>
+        </div>
+        {passo.produtos.length > 0 ? (
+          <div className="mt-4">
+            <p className="text-sm font-medium">
+              Sai do estoque ({vacas} {vacas === 1 ? 'vaca' : 'vacas'}):
+            </p>
+            <ul className="mt-2 divide-y rounded-xl border">
+              {passo.produtos.map((x) => (
+                <li key={x.itemId} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="min-w-0 font-medium">{x.nome}</span>
+                  <span className="bg-atencao-suave text-atencao shrink-0 rounded-lg px-2.5 py-1 font-semibold tabular-nums">
+                    {quantidadeBR(x.dose * vacas)} {x.sigla}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-muted-foreground mt-4 text-sm">Este passo não tem produtos do estoque.</p>
+        )}
+        {erro && (
+          <p
+            role="alert"
+            className="bg-alerta-suave text-alerta mt-3 rounded-md px-3 py-2 text-sm font-medium"
+          >
+            {erro}
+          </p>
+        )}
+        <Button className="mt-4 w-full" size="lg" disabled={enviando || !data} onClick={enviar}>
+          <Check aria-hidden />
+          {enviando ? 'Salvando…' : 'Confirmar'}
+        </Button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function Campo({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {rotulo}
+      </label>
+      {children}
+    </div>
+  )
+}

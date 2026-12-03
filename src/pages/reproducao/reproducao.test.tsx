@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as estoque from '@/lib/estoque'
+import * as lotes from '@/lib/lotes'
 import * as reproducao from '@/lib/reproducao'
 import { renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
@@ -9,12 +10,50 @@ vi.mock('@/lib/reproducao', async (original) => {
   const real = await original<typeof import('@/lib/reproducao')>()
   return { ...real, listarProtocolos: vi.fn(), salvarProtocolo: vi.fn(), obterProtocolo: vi.fn() }
 })
+vi.mock('@/lib/lotes', async (original) => {
+  const real = await original<typeof import('@/lib/lotes')>()
+  return { ...real, listarLotes: vi.fn() }
+})
 vi.mock('@/lib/estoque', async (original) => {
   const real = await original<typeof import('@/lib/estoque')>()
   return { ...real, listarItens: vi.fn() }
 })
 
 beforeEach(() => {
+  vi.mocked(lotes.listarLotes).mockResolvedValue([
+    {
+      id: 'l1',
+      nome: 'IATF 01/12/2026',
+      modeloNome: 'IATF D0-D9-D11',
+      inicio: '2026-12-01',
+      status: 'ativo',
+      repasse: true,
+      obs: null,
+      passos: [
+        {
+          id: 'p0',
+          dia: 0,
+          nome: 'Implante',
+          tipo: 'passo',
+          data: '2026-12-01',
+          feitoEm: '2026-12-01',
+          feitoPor: null,
+          produtos: [],
+        },
+        {
+          id: 'p9',
+          dia: 9,
+          nome: 'Retirada',
+          tipo: 'passo',
+          data: '2026-12-10',
+          feitoEm: null,
+          feitoPor: null,
+          produtos: [],
+        },
+      ],
+      vacas: [],
+    },
+  ])
   vi.mocked(estoque.listarItens).mockResolvedValue([])
   vi.mocked(reproducao.listarProtocolos).mockResolvedValue([
     {
@@ -39,6 +78,12 @@ describe('aba Reprodução', () => {
     renderizarApp(sessaoLogada(), '/reproducao')
     expect(await screen.findByText('IATF D0-D9-D11')).toBeInTheDocument()
     expect(screen.getByText('D0 · D9 · D11 IATF · D18 repasse · D41 diagnóstico')).toBeInTheDocument()
+  })
+
+  it('mostra o lote em andamento com o próximo passo', async () => {
+    renderizarApp(sessaoLogada(), '/reproducao')
+    expect(await screen.findByText('IATF 01/12/2026')).toBeInTheDocument()
+    expect(screen.getByText(/D9 em 10.12 — Retirada/)).toBeInTheDocument()
   })
 
   it('novo modelo já vem com D0-D9-D11 e mostra a agenda; desligar o repasse tira o D18', async () => {
