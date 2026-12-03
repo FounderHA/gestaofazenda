@@ -45,6 +45,8 @@ ou painel do Supabase).
 | Cadastro de produtos do estoque                                         |    ✅    |      ❌       |     ❌      |
 | Cadastro de fornecedores, proprietários, sêmen e inseminadores          |    ✅    |      ❌       |     ❌      |
 | Reprodução: modelos de protocolo de IATF                                |    ✅    |      ✅       | 👁️ consulta |
+| Reprodução: criar/cancelar lote, incluir/tirar vaca, trocar sêmen       |    ✅    |      ✅       | 👁️ consulta |
+| Reprodução: marcar passo do lote como feito (saída no estoque)          |    ✅    |      ✅       |     ✅      |
 | Animais: cadastrar, editar, situação, reprodução, pesagem, medicação    |    ✅    |      ✅       | 👁️ consulta |
 | Estoque: entrada e ajuste                                               |    ✅    |      ✅       |     ❌      |
 | Estoque: saída                                                          |    ✅    |      ✅       |     ✅      |
@@ -256,7 +258,7 @@ Aba própria para os protocolos de IATF (Inseminação Artificial em Tempo
 Fixo). Construída em 5 partes:
 
 1. **Cadastros base** — inseminadores e modelos de protocolo. ✅
-2. **Lotes** — escolher modelo, data do D0, vacas e sêmen (por vaca, com
+2. **Lotes** ✅ — escolher modelo, data do D0, vacas e sêmen (por vaca, com
    "preencher todas"); a agenda do lote é montada sozinha; marcar cada passo
    como feito dá **saída no estoque** (dose por vaca × vacas no lote).
 3. **Calendário no Início** — dias com passos marcados; tocar no dia mostra o
@@ -287,3 +289,21 @@ Lista por fazenda (nome). Usada na IATF e na inseminação avulsa (§6.4).
   prostaglandina, cipionato e eCG · D11 IATF · D18 repasse · D41 diagnóstico.
 - Os lotes copiam o modelo ao serem criados: mudar o modelo não altera lotes
   já existentes.
+
+### 14.3 Lote de IATF
+
+- **Criar** (Admin/Master): modelo ativo, data do **D0**, nome (sugestão
+  "IATF dd/mm/aaaa") e as vacas. Entram só **fêmeas na fazenda, não
+  prenhas e fora de outro lote em andamento**. Sêmen **por vaca**, com
+  "preencher todas com"; pode ficar para depois (até a IATF). Aviso quando
+  o sêmen não tem doses para todas.
+- O lote **copia o modelo**: agenda = D0 + dia de cada passo, mais repasse e
+  diagnóstico contados da IATF.
+- **Marcar passo como feito** (qualquer pessoa da fazenda): data, quem fez e
+  **saída no estoque** de cada produto (dose por vaca × vacas no lote no
+  momento). Não dá para desfazer; erro de estoque se corrige com ajuste.
+- IATF, repasse e diagnóstico têm lançamento próprio (partes 4 e 5).
+- **Vacas** (Admin/Master, até a IATF): trocar sêmen, incluir vaca, tirar do
+  lote (data e motivo, ex.: perdeu o implante).
+- **Cancelar** (Admin/Master): a agenda deixa de valer e as vacas ficam
+  livres; o que saiu do estoque não volta.

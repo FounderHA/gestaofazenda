@@ -26,6 +26,8 @@ import { NaoEncontrada } from '@/pages/NaoEncontrada'
 import { FichaAnimal } from '@/pages/rebanho/FichaAnimal'
 import { FormAnimal } from '@/pages/rebanho/FormAnimal'
 import { Rebanho } from '@/pages/rebanho/Rebanho'
+import { DetalheLote } from '@/pages/reproducao/DetalheLote'
+import { FormLote } from '@/pages/reproducao/FormLote'
 import { FormProtocolo } from '@/pages/reproducao/FormProtocolo'
 import { Reproducao } from '@/pages/reproducao/Reproducao'
 
@@ -67,6 +69,15 @@ export const rotas = [
         ),
       },
       { path: 'reproducao', element: <Reproducao /> },
+      {
+        path: 'reproducao/lotes/novo',
+        element: (
+          <ExigePapel papeis={['master', 'admin']}>
+            <FormLote />
+          </ExigePapel>
+        ),
+      },
+      { path: 'reproducao/lotes/:id', element: <DetalheLote /> },
       {
         path: 'reproducao/modelos/novo',
         element: (
