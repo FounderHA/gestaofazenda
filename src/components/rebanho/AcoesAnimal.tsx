@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { listarMedicamentos, type Item } from '@/lib/estoque'
 import { listarSemen, registrarEvento, type NovoEvento, type Semen } from '@/lib/eventos'
+import { listarInseminadores, type Inseminador } from '@/lib/reproducao'
 import { NOME_SITUACAO, type Animal, type Situacao } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
@@ -234,11 +235,15 @@ function FormInseminacao({
   const [inseminador, setInseminador] = useState('')
   const [obs, setObs] = useState('')
   const [semens, setSemens] = useState<Semen[] | null>(null)
+  const [inseminadores, setInseminadores] = useState<Inseminador[] | null>(null)
 
   useEffect(() => {
     listarSemen(fazendaId)
       .then(setSemens)
       .catch(() => setSemens([]))
+    listarInseminadores(fazendaId)
+      .then(setInseminadores)
+      .catch(() => setInseminadores([]))
   }, [fazendaId])
 
   const comDoses = semens?.filter((s) => s.saldo > 0) ?? []
@@ -267,13 +272,20 @@ function FormInseminacao({
         </p>
       )}
       <Campo id="ev-inseminador" rotulo="Inseminador (opcional)">
-        <Input
-          id="ev-inseminador"
-          maxLength={80}
-          value={inseminador}
-          onChange={(e) => setInseminador(e.target.value)}
-        />
+        <Select id="ev-inseminador" value={inseminador} onChange={(e) => setInseminador(e.target.value)}>
+          <option value="">{inseminadores === null ? 'Carregando…' : 'Não informado'}</option>
+          {inseminadores?.map((i) => (
+            <option key={i.id} value={i.nome}>
+              {i.nome}
+            </option>
+          ))}
+        </Select>
       </Campo>
+      {inseminadores !== null && inseminadores.length === 0 && (
+        <p className="text-muted-foreground text-sm">
+          Nenhum inseminador cadastrado. O Master cadastra no Painel do Master → Inseminadores.
+        </p>
+      )}
       <p className="text-muted-foreground text-sm">
         A previsão de parto é calculada: data + 283 dias. Desconta 1 dose do sêmen.
       </p>

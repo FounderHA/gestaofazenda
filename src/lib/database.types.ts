@@ -603,6 +603,48 @@ export type Database = {
         }
         Relationships: []
       }
+      inseminators: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          farm_id: string
+          id: string
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          farm_id: string
+          id?: string
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          farm_id?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'inseminators_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       milk_entries: {
         Row: {
           created_at: string
@@ -724,6 +766,174 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: []
+      }
+      repro_protocol_steps: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: number
+          farm_id: string
+          id: string
+          is_ai: boolean
+          name: string
+          protocol_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: number
+          farm_id: string
+          id?: string
+          is_ai?: boolean
+          name: string
+          protocol_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: number
+          farm_id?: string
+          id?: string
+          is_ai?: boolean
+          name?: string
+          protocol_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'repro_protocol_steps_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'repro_protocol_steps_protocol_id_fkey'
+            columns: ['protocol_id']
+            isOneToOne: false
+            referencedRelation: 'repro_protocols'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      repro_protocols: {
+        Row: {
+          active: boolean
+          bull_days_after_ai: number | null
+          bull_exposure: boolean
+          created_at: string
+          created_by: string | null
+          diagnosis_days_after_ai: number
+          farm_id: string
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          bull_days_after_ai?: number | null
+          bull_exposure?: boolean
+          created_at?: string
+          created_by?: string | null
+          diagnosis_days_after_ai?: number
+          farm_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          bull_days_after_ai?: number | null
+          bull_exposure?: boolean
+          created_at?: string
+          created_by?: string | null
+          diagnosis_days_after_ai?: number
+          farm_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'repro_protocols_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      repro_step_products: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dose_per_animal: number
+          farm_id: string
+          id: string
+          step_id: string
+          stock_item_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dose_per_animal: number
+          farm_id: string
+          id?: string
+          step_id: string
+          stock_item_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dose_per_animal?: number
+          farm_id?: string
+          id?: string
+          step_id?: string
+          stock_item_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'repro_step_products_farm_id_fkey'
+            columns: ['farm_id']
+            isOneToOne: false
+            referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'repro_step_products_step_id_fkey'
+            columns: ['step_id']
+            isOneToOne: false
+            referencedRelation: 'repro_protocol_steps'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'repro_step_products_stock_item_id_fkey'
+            columns: ['stock_item_id']
+            isOneToOne: false
+            referencedRelation: 'stock_items'
+            referencedColumns: ['id']
+          },
+        ]
       }
       semen: {
         Row: {
@@ -1378,6 +1588,7 @@ export type Database = {
       }
       log_failed_login: { Args: { p_email: string }; Returns: undefined }
       milk_balance: { Args: { p_farm: string }; Returns: number }
+      save_repro_protocol: { Args: { p_data: Json; p_farm: string; p_id: string }; Returns: string }
     }
     Enums: {
       farm_role: 'admin' | 'operator'

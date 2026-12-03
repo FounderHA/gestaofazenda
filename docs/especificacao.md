@@ -43,7 +43,8 @@ ou painel do Supabase).
 | Criar usuários, definir papéis, redefinir senhas                        |    ✅    |      ❌       |     ❌      |
 | Listas fixas (raças, tipos de estoque, unidades, categorias de despesa) |    ✅    |      ❌       |     ❌      |
 | Cadastro de produtos do estoque                                         |    ✅    |      ❌       |     ❌      |
-| Cadastro de fornecedores, proprietários e sêmen                         |    ✅    |      ❌       |     ❌      |
+| Cadastro de fornecedores, proprietários, sêmen e inseminadores          |    ✅    |      ❌       |     ❌      |
+| Reprodução: modelos de protocolo de IATF                                |    ✅    |      ✅       | 👁️ consulta |
 | Animais: cadastrar, editar, situação, reprodução, pesagem, medicação    |    ✅    |      ✅       | 👁️ consulta |
 | Estoque: entrada e ajuste                                               |    ✅    |      ✅       |     ❌      |
 | Estoque: saída                                                          |    ✅    |      ✅       |     ✅      |
@@ -66,7 +67,7 @@ acesso (exceto Master). São aplicadas **no banco** via RLS.
 
 ## 4. Navegação
 
-Abas: **Dashboard · Rebanho · Atividades · Leite · Estoque · Finanças**
+Abas: **Dashboard · Rebanho · Reprodução · Atividades · Leite · Estoque · Finanças**
 (Finanças só Admin/Master). Celular e PC usam o mesmo desenho: cabeçalho com
 a foto da fazenda, o nome e a engrenagem (Configurações); logo abaixo, as
 abas; depois, o conteúdo.
@@ -126,7 +127,7 @@ Vazia ──(inseminação)──► Inseminada ──(diagnóstico +)──► 
                               └──────(diagnóstico −)──► Vazia
 ```
 
-- **Inseminação:** data, sêmen, inseminador; previsão de parto = data + 283 dias.
+- **Inseminação:** data, sêmen, inseminador (lista da fazenda, §14.1); previsão de parto = data + 283 dias.
   Desconta 1 dose do saldo do sêmen.
 - **Diagnóstico:** data, resultado.
 - **Parto:** ao cadastrar um bezerro informando a mãe, o parto entra no
@@ -148,6 +149,7 @@ Vazia ──(inseminação)──► Inseminada ──(diagnóstico +)──► 
 - **Proprietários:** iniciais Luciano, Denice, Rafael, Gabriel, Bruna.
 - **Sêmen:** código único, touro (nome/registro), raça, fornecedor, data da
   compra, doses compradas; saldo de doses calculado.
+- **Inseminadores** (por fazenda): nome; sem exclusão, desativa.
 - **Raças** (iniciais): Girolando, Holandesa, Gir, Jersey, Nelore, Angus,
   Mestiça.
 
@@ -247,3 +249,41 @@ Admin (sua fazenda) e Master (todas).
 - Detalhamento de doenças.
 - Formato do número de marcação.
 - Notificações.
+
+## 14. Reprodução (IATF)
+
+Aba própria para os protocolos de IATF (Inseminação Artificial em Tempo
+Fixo). Construída em 5 partes:
+
+1. **Cadastros base** — inseminadores e modelos de protocolo. ✅
+2. **Lotes** — escolher modelo, data do D0, vacas e sêmen (por vaca, com
+   "preencher todas"); a agenda do lote é montada sozinha; marcar cada passo
+   como feito dá **saída no estoque** (dose por vaca × vacas no lote).
+3. **Calendário no Início** — dias com passos marcados; tocar no dia mostra o
+   que fazer.
+4. **IATF e repasse** — no dia da IATF, confirmar as vacas inseminadas e o
+   inseminador (registra a inseminação de cada uma, desconta o sêmen); no
+   repasse, escolher o touro (macho do Rebanho) e as vacas.
+5. **Diagnóstico e resultados** — diagnóstico único no dia previsto (prenha /
+   vazia) e taxa de prenhez por lote, sêmen/touro e inseminador. Alterações
+   depois disso são lançadas na ficha do animal, ligadas ao protocolo.
+
+### 14.1 Inseminadores (somente Master)
+
+Lista por fazenda (nome). Usada na IATF e na inseminação avulsa (§6.4).
+
+### 14.2 Modelo de protocolo (Admin/Master)
+
+- Nome e observações. Sem exclusão: desativa.
+- **Passos** contados a partir do **D0** (0 a 60): o que fazer e os
+  **produtos do estoque** usados, com a **dose por vaca** (na unidade do
+  item). Um dia por passo.
+- **Um passo é a IATF** e precisa ser o último.
+- **Repasse com touro** (opcional): quantos dias depois da IATF o touro entra
+  junto das vacas inseminadas (padrão 7).
+- **Diagnóstico** (e retirada do touro): quantos dias depois da IATF (padrão
+  30; de 20 a 120).
+- Sugestão para um novo modelo: D0 implante + benzoato · D9 retirada +
+  prostaglandina, cipionato e eCG · D11 IATF · D18 repasse · D41 diagnóstico.
+- Os lotes copiam o modelo ao serem criados: mudar o modelo não altera lotes
+  já existentes.
