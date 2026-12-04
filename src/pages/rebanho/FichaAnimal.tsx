@@ -12,7 +12,7 @@ import { ProtocolosAnimal } from '@/components/rebanho/ProtocolosAnimal'
 import { protocolosDoAnimal, type ProtocoloDoAnimal } from '@/lib/lotes'
 import { Pilula } from '@/components/ui/pilula'
 import { Painel } from '@/components/ui/painel'
-import { Baby, Camera, CirclePlus, FilePen, HeartPulse, History, IdCard, Layers, Users } from 'lucide-react'
+import { Baby, Camera, CirclePlus, FilePen, HeartPulse, History, Layers, Users } from 'lucide-react'
 import { formatarCodigo } from '@/lib/codigo-animal'
 import { diasAte, listarEventos, type Evento } from '@/lib/eventos'
 import {
@@ -79,8 +79,10 @@ export function FichaAnimal() {
     <article className="max-w-3xl">
       <Voltar />
 
+      {/* Identificação e dados num quadro só: nº de marcação em destaque, depois
+          o apelido; o código do sistema fica entre os dados. */}
       <header className="bg-card mt-4 rounded-2xl border p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-4">
           {fotoPrincipal && (
             <img
               src={fotoPrincipal.miniatura}
@@ -89,60 +91,42 @@ export function FichaAnimal() {
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              Código do Animal
-            </p>
-            <p className="font-mono text-3xl font-bold tracking-wider">{formatarCodigo(animal.codigo)}</p>
-            <h1 className="mt-1 text-xl font-semibold">
-              {rotuloAnimal(animal)}
-              {animal.nome && animal.marcacao && (
-                <span className="text-muted-foreground ml-2 text-base font-normal">Nº {animal.marcacao}</span>
-              )}
+            <h1 className="text-3xl leading-tight font-bold tracking-tight">
+              {animal.marcacao ? `Nº ${animal.marcacao}` : (animal.nome ?? formatarCodigo(animal.codigo))}
             </h1>
+            {animal.marcacao && animal.nome && <p className="mt-0.5 text-xl font-semibold">{animal.nome}</p>}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Pilula tom={animal.situacao === 'na_fazenda' ? 'neutro' : 'destaque'}>
+                {NOME_SITUACAO[animal.situacao]}
+              </Pilula>
+              {animal.estado && animal.situacao === 'na_fazenda' && (
+                <Pilula tom={TOM_ESTADO[animal.estado]}>{NOME_ESTADO[animal.estado]}</Pilula>
+              )}
+              {animal.matriz && <Pilula tom="destaque">Matriz</Pilula>}
+            </div>
           </div>
           {podeEditar && (
             <Link
               to={`/rebanho/${animal.id}/editar`}
-              className="bg-background hover:bg-muted inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium [&_svg]:size-4"
+              aria-label="Editar"
+              className="bg-background hover:bg-muted inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium [&_svg]:size-4"
             >
               <Pencil aria-hidden />
-              Editar
+              <span className="hidden sm:inline">Editar</span>
             </Link>
           )}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Pilula tom={animal.situacao === 'na_fazenda' ? 'neutro' : 'destaque'}>
-            {NOME_SITUACAO[animal.situacao]}
-          </Pilula>
-          {animal.estado && animal.situacao === 'na_fazenda' && (
-            <Pilula tom={TOM_ESTADO[animal.estado]}>{NOME_ESTADO[animal.estado]}</Pilula>
-          )}
-          {animal.matriz && <Pilula tom="destaque">Matriz</Pilula>}
-        </div>
-      </header>
 
-      <Painel icone={Camera} titulo="Fotos">
-        <FotosAnimal
-          animalId={animal.id}
-          fazendaId={fazendaId}
-          podeEditar={podeEditar}
-          aoMudarPrincipal={setFotoPrincipal}
-        />
-      </Painel>
-
-      <Painel icone={IdCard} tom="info" titulo="Dados">
-        <dl className="bg-card grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border p-4 sm:grid-cols-3">
+        <dl className="border-foreground/10 mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t pt-4 sm:grid-cols-3">
           <Dado rotulo="Sexo">{NOME_SEXO[animal.sexo]}</Dado>
-          <Dado rotulo="Matriz">{animal.matriz ? 'Sim' : 'Não'}</Dado>
           <Dado rotulo="Raça">{animal.raca?.nome ?? '—'}</Dado>
-          <Dado rotulo="Proprietário">{animal.proprietario?.nome ?? '—'}</Dado>
           <Dado rotulo="Nascimento">
             {dataBR(animal.nascimento)}
             {animal.nascimento && (
               <span className="text-muted-foreground block text-sm">{idade(animal.nascimento)}</span>
             )}
           </Dado>
-          <Dado rotulo="Número de marcação">{animal.marcacao ?? '—'}</Dado>
+          <Dado rotulo="Proprietário">{animal.proprietario?.nome ?? '—'}</Dado>
           <Dado rotulo="Última pesagem">
             {ultimaPesagem?.peso != null ? `${ultimaPesagem.peso.toLocaleString('pt-BR')} kg` : '—'}
             {ultimaPesagem && (
@@ -154,7 +138,20 @@ export function FichaAnimal() {
               {animal.leite === null ? '—' : `${animal.leite.toLocaleString('pt-BR')} L/dia`}
             </Dado>
           )}
+          <Dado rotulo="Matriz">{animal.matriz ? 'Sim' : 'Não'}</Dado>
+          <Dado rotulo="Código do animal">
+            <span className="font-mono tracking-wider">{formatarCodigo(animal.codigo)}</span>
+          </Dado>
         </dl>
+      </header>
+
+      <Painel icone={Camera} titulo="Fotos">
+        <FotosAnimal
+          animalId={animal.id}
+          fazendaId={fazendaId}
+          podeEditar={podeEditar}
+          aoMudarPrincipal={setFotoPrincipal}
+        />
       </Painel>
 
       {animal.sexo === 'femea' && animal.situacao === 'na_fazenda' && (
