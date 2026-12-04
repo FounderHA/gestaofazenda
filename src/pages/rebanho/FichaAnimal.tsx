@@ -28,7 +28,7 @@ import {
 
 const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
 
-/** Ficha do animal: identificação, dados, reprodução, família e histórico. */
+/** Ficha do animal: identificação, dados e família, reprodução e histórico. */
 export function FichaAnimal() {
   const { id } = useParams()
   const sessao = useSessaoLogada()
@@ -143,6 +143,27 @@ export function FichaAnimal() {
             <span className="font-mono tracking-wider">{formatarCodigo(animal.codigo)}</span>
           </Dado>
         </dl>
+
+        {/* Família junto dos dados do animal. */}
+        <section aria-labelledby="ficha-familia" className="border-foreground/10 mt-4 border-t pt-4">
+          <h2 id="ficha-familia" className="flex items-center gap-1.5 text-sm font-semibold">
+            <Users className="text-muted-foreground size-4" aria-hidden />
+            Família
+          </h2>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Parente rotulo="Mãe" desconhecido="Mãe desconhecida" animal={mae} />
+            {animal.paiSemen && !pai ? (
+              <div>
+                <p className="text-muted-foreground mb-1 text-xs font-medium">Pai (sêmen)</p>
+                <div className="bg-background flex min-h-14 items-center rounded-xl border px-4 font-medium">
+                  {animal.paiSemen.codigo} — {animal.paiSemen.touro}
+                </div>
+              </div>
+            ) : (
+              <Parente rotulo="Pai" desconhecido="Pai desconhecido" animal={pai} />
+            )}
+          </div>
+        </section>
       </header>
 
       <Painel icone={Camera} titulo="Fotos">
@@ -191,22 +212,6 @@ export function FichaAnimal() {
           <AcoesAnimal animal={animal} fazendaId={fazendaId} aoRegistrar={carregar} />
         </Painel>
       )}
-
-      <Painel icone={Users} titulo="Família">
-        <div className="space-y-2">
-          <Parente rotulo="Mãe" desconhecido="Mãe desconhecida" animal={mae} />
-          {animal.paiSemen && !pai ? (
-            <div>
-              <p className="text-muted-foreground mb-1 text-xs font-medium">Pai (sêmen)</p>
-              <div className="bg-card flex min-h-14 items-center rounded-xl border px-4 font-medium">
-                {animal.paiSemen.codigo} — {animal.paiSemen.touro}
-              </div>
-            </div>
-          ) : (
-            <Parente rotulo="Pai" desconhecido="Pai desconhecido" animal={pai} />
-          )}
-        </div>
-      </Painel>
 
       {filhos.length > 0 && (
         <Painel icone={Baby} tom="sucesso" titulo="Crias" total={filhos.length}>
@@ -265,8 +270,11 @@ function Parente({
 }) {
   if (!animal) {
     return (
-      <div className="bg-card text-muted-foreground flex min-h-14 items-center rounded-xl border border-dashed px-4 text-sm">
-        {desconhecido}
+      <div>
+        <p className="text-muted-foreground mb-1 text-xs font-medium">{rotulo}</p>
+        <div className="text-muted-foreground flex min-h-14 items-center rounded-xl border border-dashed px-4 text-sm">
+          {desconhecido}
+        </div>
       </div>
     )
   }

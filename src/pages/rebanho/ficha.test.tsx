@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as eventos from '@/lib/eventos'
 import * as lotes from '@/lib/lotes'
@@ -141,6 +141,16 @@ describe('ficha do animal — ações por estado', () => {
     expect(screen.getByText('Mimosa')).toBeInTheDocument()
     expect(screen.getByText('Código do animal')).toBeInTheDocument()
     expect(screen.getByText('DFGDYF-F')).toBeInTheDocument()
+  })
+
+  it('a família fica no mesmo quadro dos dados do animal', async () => {
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('vazia')])
+    renderizarApp(sessaoLogada(), '/rebanho/v1')
+    const titulo = await screen.findByRole('heading', { level: 1 })
+    const quadro = titulo.closest('header')!
+    const familia = within(quadro).getByRole('region', { name: 'Família' })
+    expect(within(familia).getByText('Mãe desconhecida')).toBeInTheDocument()
+    expect(within(familia).getByText('Pai desconhecido')).toBeInTheDocument()
   })
 
   it('animal vendido: não muda mais de situação', async () => {
