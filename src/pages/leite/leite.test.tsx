@@ -90,19 +90,19 @@ describe('aba Leite', () => {
     expect(screen.getByLabelText('Total retirado (litros)')).toHaveValue('')
   })
 
-  it('o gráfico começa nos últimos 7 dias e aceita outro período', async () => {
+  it('o gráfico começa nos últimos 30 dias e aceita outro período', async () => {
     renderizarApp(sessaoLogada(), '/leite')
     const padrao = leite.periodoPadrao()
     const inicio = await screen.findByLabelText('Data inicial')
     expect(inicio).toHaveValue(padrao.inicio)
     expect(screen.getByLabelText('Data final')).toHaveValue(padrao.fim)
-    expect(screen.getByText(`1 de 7`)).toBeInTheDocument()
+    expect(screen.getByText(`1 de 30`)).toBeInTheDocument()
 
-    const novo = leite.somarDias(padrao.fim, -29)
+    const novo = leite.somarDias(padrao.fim, -59)
     fireEvent.change(inicio, { target: { value: novo } })
-    expect(await screen.findByText('1 de 30')).toBeInTheDocument()
+    expect(await screen.findByText('1 de 60')).toBeInTheDocument()
     expect(leite.listarProducao).toHaveBeenLastCalledWith('f1', { inicio: novo, fim: padrao.fim })
-    fireEvent.click(screen.getByRole('button', { name: 'Últimos 7 dias' }))
-    expect(await screen.findByText('1 de 7')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Últimos 30 dias' }))
+    expect(await screen.findByText('1 de 30')).toBeInTheDocument()
   })
 })

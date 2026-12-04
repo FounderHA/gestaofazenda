@@ -92,7 +92,7 @@ export function GraficoLeite({
             }}
           >
             <RotateCcw className="size-3" aria-hidden />
-            Últimos 7 dias
+            Últimos 30 dias
           </button>
         )}
       </div>
