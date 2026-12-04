@@ -86,6 +86,7 @@ function valor<T>(x: PromiseSettledResult<T>, padrao: T): T {
 export function Dashboard() {
   const sessao = useSessaoLogada()
   const fazendaId = sessao.fazendaAtiva!.id
+  const tanque = sessao.fazendaAtiva!.tanque
   const ehAdmin = papelAtual(sessao) !== 'operator'
   const [dados, setDados] = useState<Dados | null>(null)
   const [falhou, setFalhou] = useState(false)
@@ -96,8 +97,8 @@ export function Dashboard() {
       proximosPartos(fazendaId, 30),
       listarAtividades(fazendaId),
       listarItens(fazendaId),
-      obterDiasOrdenha(fazendaId),
-      obterMontante(fazendaId),
+      tanque ? obterDiasOrdenha(fazendaId) : Promise.resolve([]),
+      tanque ? obterMontante(fazendaId) : Promise.resolve(0),
       listarMateriaisPendentes(fazendaId),
       listarAgenda(fazendaId),
     ])
@@ -115,7 +116,7 @@ export function Dashboard() {
         agenda: valor(agenda, []),
       },
     }
-  }, [fazendaId])
+  }, [fazendaId, tanque])
 
   useEffect(() => {
     let ativo = true
@@ -169,25 +170,27 @@ export function Dashboard() {
         </p>
       )}
 
-      {/* Números principais */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
-        <CartaoNumero
-          rotulo="Leite estimado hoje"
-          unidade="L"
-          valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
-          icone={Milk}
-          tom="info"
-          para="/leite"
-        />
-        <CartaoNumero
-          rotulo="Leite no tanque"
-          unidade="L"
-          valor={numero(Math.round(dados?.montante ?? 0))}
-          icone={Droplets}
-          tom="info"
-          para="/leite"
-        />
-      </div>
+      {/* Números principais (só em fazenda com tanque de leite) */}
+      {tanque && (
+        <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
+          <CartaoNumero
+            rotulo="Leite estimado hoje"
+            unidade="L"
+            valor={numero(Math.round(estimativa(animais, dados?.diasOrdenha ?? [])))}
+            icone={Milk}
+            tom="info"
+            para="/leite"
+          />
+          <CartaoNumero
+            rotulo="Leite no tanque"
+            unidade="L"
+            valor={numero(Math.round(dados?.montante ?? 0))}
+            icone={Droplets}
+            tom="info"
+            para="/leite"
+          />
+        </div>
+      )}
 
       {/* Agenda: passos dos lotes de IATF no calendário do mês. */}
       <Painel

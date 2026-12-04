@@ -584,6 +584,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          has_milk_tank: boolean
           id: string
           milking_weekdays: number[]
           name: string
@@ -595,6 +596,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          has_milk_tank?: boolean
           id?: string
           milking_weekdays?: number[]
           name: string
@@ -605,6 +607,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          has_milk_tank?: boolean
           id?: string
           milking_weekdays?: number[]
           name?: string

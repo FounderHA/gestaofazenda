@@ -19,7 +19,10 @@ import { cn } from '@/lib/utils'
 export function AppLayout() {
   const sessao = useSessaoLogada()
   const papel = papelAtual(sessao)
-  const abas = NAVEGACAO.filter((i) => !i.papeis || (papel !== null && i.papeis.includes(papel)))
+  const tanque = sessao.fazendaAtiva?.tanque ?? true
+  const abas = NAVEGACAO.filter(
+    (i) => (!i.papeis || (papel !== null && i.papeis.includes(papel))) && (!i.precisaTanque || tanque),
+  )
   const variasFazendas = sessao.fazendas.length > 1
 
   return (

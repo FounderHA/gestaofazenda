@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ShieldOff } from 'lucide-react'
+import { Milk, ShieldOff } from 'lucide-react'
 import { Navigate, useLocation } from 'react-router'
 import type { Papel } from '@/app/navegacao'
 import { papelAtual, useSessao } from '@/app/sessao'
@@ -33,6 +33,15 @@ export function ExigePapel({ papeis, children }: { papeis: Papel[]; children: Re
   const papel = papelAtual(useSessao())
   if (!papel || !papeis.includes(papel)) {
     return <EstadoVazio icone={ShieldOff} texto="Você não tem permissão para ver esta tela." />
+  }
+  return children
+}
+
+/** Telas do leite: só em fazenda com tanque de leite. */
+export function ExigeTanque({ children }: { children: ReactNode }) {
+  const sessao = useSessao()
+  if (sessao.estado === 'logado' && sessao.fazendaAtiva && !sessao.fazendaAtiva.tanque) {
+    return <EstadoVazio icone={Milk} texto="Esta fazenda não tem tanque de leite." />
   }
   return children
 }

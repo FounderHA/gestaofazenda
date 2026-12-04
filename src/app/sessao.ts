@@ -21,6 +21,8 @@ export interface FazendaAcesso {
   nome: string
   /** Papel do usuário nesta fazenda. Para o Master é sempre "master". */
   papel: Papel
+  /** A fazenda tem tanque de leite. Sem tanque, o app esconde o leite. */
+  tanque: boolean
 }
 
 export type ResultadoEntrar = { ok: true } | { ok: false; mensagem: string }

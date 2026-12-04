@@ -67,12 +67,16 @@ acesso (exceto Master). São aplicadas **no banco** via RLS.
 
 - **Pessoais** (cada usuário): tema claro / escuro / automático; tamanho da
   fonte. Salvas no aparelho e sincronizadas no perfil.
-- **Da fazenda** (Admin/Master): dias da semana com ordenha.
+- **Da fazenda** (Admin/Master): dias da semana com ordenha (só em fazenda
+  com tanque de leite).
+- **Cadastro da fazenda** (Master, no painel): nome e **tem tanque de leite**
+  (padrão: sim). Sem tanque, o app esconde o leite: cartões do Início, aba
+  Leite e dias de ordenha.
 
 ## 4. Navegação
 
 Abas: **Dashboard · Rebanho · Reprodução · Atividades · Leite · Estoque · Finanças**
-(Finanças só Admin/Master). Celular e PC usam o mesmo desenho: cabeçalho com
+(Finanças só Admin/Master; Leite só em fazenda com tanque). Celular e PC usam o mesmo desenho: cabeçalho com
 a foto da fazenda, o nome e a engrenagem (Configurações); logo abaixo, as
 abas; depois, o conteúdo.
 
@@ -82,7 +86,7 @@ abas; depois, o conteúdo.
 - Fêmeas ativas por estado reprodutivo: **Prenhas, Vazias, Inseminadas**.
 - Atividades pendentes (e aguardando confirmação, para Admin).
 - Itens de estoque **abaixo do mínimo** ou com **saldo negativo**.
-- Leite: produção estimada do dia × montante atual.
+- Leite: produção estimada do dia × montante atual (só com tanque de leite).
 - Partos previstos nos próximos 30 dias.
 - **Agenda**: calendário do mês com os passos dos lotes de IATF em andamento
   (§14.4).

@@ -13,13 +13,16 @@ vi.mock('@/lib/admin', async (original) => {
     criarConta: vi.fn(),
     vincular: vi.fn(),
     criarFazenda: vi.fn(),
+    mudarTanque: vi.fn(),
   }
 })
 
 const master = () => sessaoLogada({ perfil: { ...PERFIL, isMaster: true } })
 
 beforeEach(() => {
-  vi.mocked(admin.listarFazendas).mockResolvedValue([{ id: 'f1', nome: 'Fazenda Boa Vista', pessoas: 1 }])
+  vi.mocked(admin.listarFazendas).mockResolvedValue([
+    { id: 'f1', nome: 'Fazenda Boa Vista', pessoas: 1, tanque: true },
+  ])
   vi.mocked(admin.listarUsuarios).mockResolvedValue([
     {
       id: 'u2',
@@ -83,6 +86,22 @@ describe('painel do Master', () => {
     await user.type(screen.getByLabelText('E-mail'), 'bruno@teste.local')
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Já existe uma conta com este e-mail.')
+  })
+
+  it('fazenda com ou sem tanque de leite', async () => {
+    vi.mocked(admin.criarFazenda).mockResolvedValue(undefined)
+    vi.mocked(admin.mudarTanque).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderizarApp(master(), '/master/fazendas')
+    const caixa = await screen.findByRole('checkbox', { name: 'Fazenda Boa Vista tem tanque de leite' })
+    expect(caixa).toBeChecked()
+    await user.click(caixa)
+    expect(admin.mudarTanque).toHaveBeenCalledWith('f1', false)
+
+    await user.type(screen.getByLabelText('Nova fazenda'), 'Sítio Seco')
+    await user.click(screen.getByRole('checkbox', { name: 'Tem tanque de leite' }))
+    await user.click(screen.getByRole('button', { name: 'Criar fazenda' }))
+    expect(admin.criarFazenda).toHaveBeenCalledWith('Sítio Seco', false)
   })
 })
 

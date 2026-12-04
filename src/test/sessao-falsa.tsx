@@ -14,8 +14,8 @@ export const PERFIL: Perfil = {
   fonte: 'normal',
 }
 
-export const FAZENDA_A: FazendaAcesso = { id: 'f1', nome: 'Fazenda Boa Vista', papel: 'admin' }
-export const FAZENDA_B: FazendaAcesso = { id: 'f2', nome: 'Sítio Novo', papel: 'operator' }
+export const FAZENDA_A: FazendaAcesso = { id: 'f1', nome: 'Fazenda Boa Vista', papel: 'admin', tanque: true }
+export const FAZENDA_B: FazendaAcesso = { id: 'f2', nome: 'Sítio Novo', papel: 'operator', tanque: true }
 
 /** Monta uma sessão logada com valores padrão, sobrescrevendo o necessário. */
 export function sessaoLogada(
