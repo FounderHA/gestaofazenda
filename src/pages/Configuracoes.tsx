@@ -89,7 +89,7 @@ export function Configuracoes() {
         </Link>
       )}
 
-      {fazendaAtiva && fazendaAtiva.papel !== 'operator' && fazendaAtiva.tanque && (
+      {fazendaAtiva && fazendaAtiva.papel !== 'operator' && (
         <DiasOrdenha fazendaId={fazendaAtiva.id} fazendaNome={fazendaAtiva.nome} />
       )}
 

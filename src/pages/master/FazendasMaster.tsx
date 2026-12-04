@@ -208,7 +208,7 @@ function CaixaTanque({
       <span>
         <span className="block text-sm font-medium">Tem tanque de leite</span>
         <span className="text-muted-foreground block text-xs">
-          Sem tanque, o leite não aparece no Início nem nas abas.
+          Sem tanque, some o leite armazenado (montante); o leite estimado continua.
         </span>
       </span>
     </label>

@@ -97,7 +97,7 @@ export function Dashboard() {
       proximosPartos(fazendaId, 30),
       listarAtividades(fazendaId),
       listarItens(fazendaId),
-      tanque ? obterDiasOrdenha(fazendaId) : Promise.resolve([]),
+      obterDiasOrdenha(fazendaId),
       tanque ? obterMontante(fazendaId) : Promise.resolve(0),
       listarMateriaisPendentes(fazendaId),
       listarAgenda(fazendaId),
@@ -170,9 +170,9 @@ export function Dashboard() {
         </p>
       )}
 
-      {/* Números principais (só em fazenda com tanque de leite) */}
-      {tanque && (
-        <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
+      {/* Números principais. Sem tanque de leite, só o estimado do dia. */}
+      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
+        <div className={cn(!tanque && 'col-span-2')}>
           <CartaoNumero
             rotulo="Leite estimado hoje"
             unidade="L"
@@ -181,6 +181,8 @@ export function Dashboard() {
             tom="info"
             para="/leite"
           />
+        </div>
+        {tanque && (
           <CartaoNumero
             rotulo="Leite no tanque"
             unidade="L"
@@ -189,8 +191,8 @@ export function Dashboard() {
             tom="info"
             para="/leite"
           />
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Agenda: passos dos lotes de IATF no calendário do mês. */}
       <Painel

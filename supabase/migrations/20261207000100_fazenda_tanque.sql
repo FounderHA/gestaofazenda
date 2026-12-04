@@ -1,11 +1,11 @@
 -- =============================================================================
--- Fazenda com ou sem tanque de leite (especificação §4 e §9).
--- Sem tanque, o app esconde o leite: cartões do Início, aba Leite e dias de
--- ordenha. Só o Master marca (no cadastro da fazenda).
+-- Fazenda com ou sem tanque de leite (especificação §3 e §8).
+-- Sem tanque, o app esconde só o leite armazenado (montante do tanque); o
+-- leite estimado e os lançamentos continuam. Só o Master marca.
 -- =============================================================================
 
 alter table public.farms add column has_milk_tank boolean not null default true;
-comment on column public.farms.has_milk_tank is 'A fazenda tem tanque de leite? Sem tanque, o app esconde o leite.';
+comment on column public.farms.has_milk_tank is 'A fazenda tem tanque de leite? Sem tanque, o app esconde o montante armazenado.';
 
 -- Admin pode mudar só os dias de ordenha; nome, tanque e exclusão são do Master.
 create or replace function private.guard_farm_update()

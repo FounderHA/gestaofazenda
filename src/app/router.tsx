@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import { ExigeMaster, ExigePapel, ExigeTanque, Protegida } from '@/app/Protegida'
+import { ExigeMaster, ExigePapel, Protegida } from '@/app/Protegida'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Atividades } from '@/pages/atividades/Atividades'
 import { DetalheAtividade } from '@/pages/atividades/DetalheAtividade'
@@ -105,14 +105,7 @@ export const rotas = [
           </ExigePapel>
         ),
       },
-      {
-        path: 'leite',
-        element: (
-          <ExigeTanque>
-            <Leite />
-          </ExigeTanque>
-        ),
-      },
+      { path: 'leite', element: <Leite /> },
       { path: 'estoque', element: <Estoque /> },
       {
         path: 'estoque/novo',

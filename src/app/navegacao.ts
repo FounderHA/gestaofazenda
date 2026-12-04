@@ -17,8 +17,6 @@ export interface ItemNavegacao {
   icone: LucideIcon
   /** Papéis que veem o item. Ausente = todos. (Aplicado a partir da Etapa 5.) */
   papeis?: Papel[]
-  /** Só aparece em fazenda com tanque de leite. */
-  precisaTanque?: boolean
 }
 
 /** Abas do topo (celular e PC). Configurações fica na engrenagem do cabeçalho. */
@@ -27,7 +25,7 @@ export const NAVEGACAO: ItemNavegacao[] = [
   { caminho: '/rebanho', rotulo: 'Rebanho', icone: CabecaBoi },
   { caminho: '/reproducao', rotulo: 'Reprodução', icone: HeartPulse },
   { caminho: '/atividades', rotulo: 'Atividades', icone: ClipboardList },
-  { caminho: '/leite', rotulo: 'Leite', icone: Milk, precisaTanque: true },
+  { caminho: '/leite', rotulo: 'Leite', icone: Milk },
   { caminho: '/estoque', rotulo: 'Estoque', icone: Package },
   { caminho: '/financas', rotulo: 'Finanças', icone: Wallet, papeis: ['master', 'admin'] },
 ]
