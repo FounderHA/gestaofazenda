@@ -207,17 +207,7 @@ export function DetalheAtividade() {
         )}
       </header>
 
-      <SecaoMateriais
-        fazendaId={fazendaId}
-        tarefaId={a.id}
-        materiais={materiais}
-        aberta={aberta}
-        podeIncluir={a.status === 'pendente' || a.status === 'em_andamento'}
-        ehAdmin={ehAdmin}
-        usuarioId={sessao.perfil.id}
-        aoMudar={recarregar}
-      />
-
+      {/* Ações primeiro (registrar execução, cancelar), logo abaixo do quadro. */}
       {aberta && (
         <Painel icone={ListChecks} tom="info" titulo="O que fazer agora">
           {acao ? (
@@ -321,6 +311,17 @@ export function DetalheAtividade() {
           )}
         </Painel>
       )}
+
+      <SecaoMateriais
+        fazendaId={fazendaId}
+        tarefaId={a.id}
+        materiais={materiais}
+        aberta={aberta}
+        podeIncluir={a.status === 'pendente' || a.status === 'em_andamento'}
+        ehAdmin={ehAdmin}
+        usuarioId={sessao.perfil.id}
+        aoMudar={recarregar}
+      />
 
       <Painel icone={History} titulo="Histórico" total={registros.length}>
         {registros.length === 0 ? (
