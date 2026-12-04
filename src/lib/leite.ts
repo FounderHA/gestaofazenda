@@ -205,10 +205,10 @@ export interface Periodo {
   fim: string
 }
 
-/** Padrão: hoje e os 6 dias antes (ex.: hoje 10/12 → 03/12 a 10/12). */
+/** Padrão: os últimos 30 dias, contando hoje (ex.: hoje 10/12 → 11/11 a 10/12). */
 export function periodoPadrao(hoje = new Date()): Periodo {
   const fim = hojeISO(hoje)
-  return { inicio: somarDias(fim, -6), fim }
+  return { inicio: somarDias(fim, -29), fim }
 }
 
 /**

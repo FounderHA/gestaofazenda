@@ -74,8 +74,8 @@ describe('correção de produção', () => {
 
 describe('período do gráfico', () => {
   const hoje = new Date(2026, 11, 10)
-  it('padrão: hoje e os 6 dias antes', () => {
-    expect(periodoPadrao(hoje)).toEqual({ inicio: '2026-12-04', fim: '2026-12-10' })
+  it('padrão: os últimos 30 dias, contando hoje', () => {
+    expect(periodoPadrao(hoje)).toEqual({ inicio: '2026-11-11', fim: '2026-12-10' })
   })
   it('somar meses não passa do fim do mês', () => {
     expect(somarMeses('2026-08-31', -6)).toBe('2026-02-28')
