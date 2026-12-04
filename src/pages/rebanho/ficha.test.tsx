@@ -134,6 +134,15 @@ describe('ficha do animal — ações por estado', () => {
     expect(screen.getByText('Depois: Diagnóstico vazia em 10/02/2027')).toBeInTheDocument()
   })
 
+  it('topo da ficha: nº de marcação, depois o apelido; o código fica nos dados', async () => {
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([{ ...vaca('vazia'), marcacao: '105' }])
+    renderizarApp(sessaoLogada(), '/rebanho/v1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nº 105' })).toBeInTheDocument()
+    expect(screen.getByText('Mimosa')).toBeInTheDocument()
+    expect(screen.getByText('Código do animal')).toBeInTheDocument()
+    expect(screen.getByText('DFGDYF-F')).toBeInTheDocument()
+  })
+
   it('animal vendido: não muda mais de situação', async () => {
     vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('vazia', 'vendida')])
     renderizarApp(sessaoLogada(), '/rebanho/v1')

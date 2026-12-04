@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { cn } from '@/lib/utils'
 import { Building2, Check, Pencil, Plus, X } from 'lucide-react'
 import { useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Input } from '@/components/ui/input'
-import { criarFazenda, listarFazendas, mensagem, renomearFazenda, type FazendaAdmin } from '@/lib/admin'
+import {
+  criarFazenda,
+  listarFazendas,
+  mensagem,
+  mudarTanque,
+  renomearFazenda,
+  type FazendaAdmin,
+} from '@/lib/admin'
 
 export function FazendasMaster() {
   const { recarregar } = useSessaoLogada()
   const [fazendas, setFazendas] = useState<FazendaAdmin[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [novoNome, setNovoNome] = useState('')
+  const [novoTanque, setNovoTanque] = useState(true)
   const [salvando, setSalvando] = useState(false)
 
   const carregar = useCallback(() => {
@@ -26,8 +35,9 @@ export function FazendasMaster() {
     setErro(null)
     setSalvando(true)
     try {
-      await criarFazenda(novoNome)
+      await criarFazenda(novoNome, novoTanque)
       setNovoNome('')
+      setNovoTanque(true)
       carregar()
       recarregar()
     } catch (e) {
@@ -39,11 +49,8 @@ export function FazendasMaster() {
 
   return (
     <div>
-      <form
-        onSubmit={criar}
-        className="bg-card flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-end"
-      >
-        <div className="flex-1 space-y-1.5">
+      <form onSubmit={criar} className="bg-card space-y-3 rounded-xl border p-4">
+        <div className="space-y-1.5">
           <label htmlFor="nova-fazenda" className="text-sm font-medium">
             Nova fazenda
           </label>
@@ -55,6 +62,7 @@ export function FazendasMaster() {
             onChange={(e) => setNovoNome(e.target.value)}
           />
         </div>
+        <CaixaTanque marcado={novoTanque} mudar={setNovoTanque} />
         <Button type="submit" disabled={salvando || novoNome.trim().length === 0}>
           <Plus aria-hidden />
           Criar fazenda
@@ -101,6 +109,18 @@ function LinhaFazenda({
 }) {
   const [editando, setEditando] = useState(false)
   const [nome, setNome] = useState(fazenda.nome)
+  const [tanque, setTanque] = useState(fazenda.tanque)
+
+  async function trocarTanque(valor: boolean) {
+    setTanque(valor)
+    try {
+      await mudarTanque(fazenda.id, valor)
+      aoSalvar()
+    } catch (e) {
+      setTanque(!valor)
+      aoErrar(mensagem(e))
+    }
+  }
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
@@ -154,6 +174,43 @@ function LinhaFazenda({
           </Button>
         </div>
       )}
+      <CaixaTanque
+        marcado={tanque}
+        mudar={trocarTanque}
+        rotulo={`${fazenda.nome} tem tanque de leite`}
+        className="mt-3 border-t pt-3"
+      />
     </li>
+  )
+}
+
+/** Caixa "Tem tanque de leite". Sem tanque, o app esconde o leite nessa fazenda. */
+function CaixaTanque({
+  marcado,
+  mudar,
+  rotulo,
+  className,
+}: {
+  marcado: boolean
+  mudar: (v: boolean) => void
+  rotulo?: string
+  className?: string
+}) {
+  return (
+    <label className={cn('flex cursor-pointer items-start gap-3', className)}>
+      <input
+        type="checkbox"
+        aria-label={rotulo ?? 'Tem tanque de leite'}
+        className="accent-marca mt-0.5 size-5 shrink-0"
+        checked={marcado}
+        onChange={(e) => mudar(e.target.checked)}
+      />
+      <span>
+        <span className="block text-sm font-medium">Tem tanque de leite</span>
+        <span className="text-muted-foreground block text-xs">
+          Sem tanque, some o leite armazenado (montante); o leite estimado continua.
+        </span>
+      </span>
+    </label>
   )
 }

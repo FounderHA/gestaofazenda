@@ -14,6 +14,8 @@ export interface FazendaAdmin {
   id: string
   nome: string
   pessoas: number
+  /** Tem tanque de leite. */
+  tanque: boolean
 }
 
 export interface Vinculo {
@@ -34,7 +36,7 @@ export interface UsuarioAdmin {
 export async function listarFazendas(): Promise<FazendaAdmin[]> {
   const { data, error } = await supabase
     .from('farms')
-    .select('id, name, farm_members(id, deleted_at)')
+    .select('id, name, has_milk_tank, farm_members(id, deleted_at)')
     .is('deleted_at', null)
     .order('name')
   if (error) throw error
@@ -42,16 +44,22 @@ export async function listarFazendas(): Promise<FazendaAdmin[]> {
     id: f.id,
     nome: f.name,
     pessoas: f.farm_members.filter((m) => m.deleted_at === null).length,
+    tanque: f.has_milk_tank,
   }))
 }
 
-export async function criarFazenda(nome: string) {
-  const { error } = await supabase.from('farms').insert({ name: nome.trim() })
+export async function criarFazenda(nome: string, tanque = true) {
+  const { error } = await supabase.from('farms').insert({ name: nome.trim(), has_milk_tank: tanque })
   if (error) throw error
 }
 
 export async function renomearFazenda(id: string, nome: string) {
   const { error } = await supabase.from('farms').update({ name: nome.trim() }).eq('id', id)
+  if (error) throw error
+}
+
+export async function mudarTanque(id: string, tanque: boolean) {
+  const { error } = await supabase.from('farms').update({ has_milk_tank: tanque }).eq('id', id)
   if (error) throw error
 }
 

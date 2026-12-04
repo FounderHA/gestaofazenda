@@ -24,6 +24,15 @@ describe('app (logado)', () => {
     expect(screen.getByText('Você não tem permissão para ver esta tela.')).toBeInTheDocument()
   })
 
+  it('fazenda sem tanque de leite: some só o leite armazenado', () => {
+    const semTanque = { ...FAZENDA_A, tanque: false }
+    renderizarApp(sessaoLogada({ fazendas: [semTanque], fazendaAtiva: semTanque }))
+    const menu = screen.getByRole('navigation', { name: 'Menu principal' })
+    expect(menu).toHaveTextContent('Leite')
+    expect(screen.getByText('Leite estimado hoje')).toBeInTheDocument()
+    expect(screen.queryByText('Leite no tanque')).not.toBeInTheDocument()
+  })
+
   it('troca o tema e a fonte em Configurações', async () => {
     renderizarApp(sessaoLogada(), '/configuracoes')
     const user = userEvent.setup()

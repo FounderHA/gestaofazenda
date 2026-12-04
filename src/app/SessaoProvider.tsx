@@ -36,21 +36,21 @@ async function carregarDados(usuario: User): Promise<Dados> {
   if (perfil.isMaster) {
     const { data, error } = await supabase
       .from('farms')
-      .select('id, name')
+      .select('id, name, has_milk_tank')
       .is('deleted_at', null)
       .order('name')
     if (error) throw error
-    fazendas = data.map((f) => ({ id: f.id, nome: f.name, papel: 'master' }))
+    fazendas = data.map((f) => ({ id: f.id, nome: f.name, papel: 'master', tanque: f.has_milk_tank }))
   } else {
     const { data, error } = await supabase
       .from('farm_members')
-      .select('role, farms(id, name)')
+      .select('role, farms(id, name, has_milk_tank)')
       .eq('user_id', usuario.id)
       .is('deleted_at', null)
     if (error) throw error
     fazendas = data
       .filter((m) => m.farms !== null)
-      .map((m) => ({ id: m.farms!.id, nome: m.farms!.name, papel: m.role }))
+      .map((m) => ({ id: m.farms!.id, nome: m.farms!.name, papel: m.role, tanque: m.farms!.has_milk_tank }))
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   }
   return { perfil, fazendas }

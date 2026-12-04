@@ -13,7 +13,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(42);
+select plan(43);
 
 -- ---------------------------------------------------------------- preparação
 create schema testes;
@@ -152,6 +152,11 @@ select throws_ok(
   $$update public.farms set name = 'Outro nome' where id = '00000000-0000-0000-0000-0000000000f1'$$,
   '42501', null,
   'Admin não renomeia a fazenda'
+);
+select throws_ok(
+  $$update public.farms set has_milk_tank = false where id = '00000000-0000-0000-0000-0000000000f1'$$,
+  '42501', null,
+  'Admin não muda o tanque de leite (só o Master)'
 );
 update public.farms set milking_weekdays = '{0}' where id = '00000000-0000-0000-0000-0000000000f2';
 select is(

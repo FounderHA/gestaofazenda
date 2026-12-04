@@ -39,6 +39,7 @@ export function Leite() {
   const sessao = useSessaoLogada()
   const fazendaId = sessao.fazendaAtiva!.id
   const ehAdmin = papelAtual(sessao) !== 'operator'
+  const tanque = sessao.fazendaAtiva!.tanque
   const [montante, setMontante] = useState<number | null>(null)
   const [lancamentos, setLancamentos] = useState<Lancamento[] | null>(null)
   const [animais, setAnimais] = useState<Animal[]>([])
@@ -100,11 +101,13 @@ export function Leite() {
     <section className="max-w-3xl">
       <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Leite</h1>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="bg-card border-primary col-span-2 rounded-2xl border-2 p-4 sm:col-span-1">
-          <p className="text-muted-foreground text-sm font-medium">Montante no tanque</p>
-          <p className="mt-1 text-4xl font-bold tabular-nums">{litrosBR(montante)}</p>
-        </div>
+      <div className={cn('mt-6 grid grid-cols-2 gap-3', tanque && 'sm:grid-cols-3')}>
+        {tanque && (
+          <div className="bg-card border-primary col-span-2 rounded-2xl border-2 p-4 sm:col-span-1">
+            <p className="text-muted-foreground text-sm font-medium">Montante no tanque</p>
+            <p className="mt-1 text-4xl font-bold tabular-nums">{litrosBR(montante)}</p>
+          </div>
+        )}
         <Numero rotulo="Produção de hoje" valor={litrosBR(porDia.get(hoje) ?? 0)} />
         <Numero
           rotulo="Estimado para hoje"
@@ -130,15 +133,17 @@ export function Leite() {
               <Plus aria-hidden />
               Lançar produção
             </Button>
-            <Button
-              variant="outline"
-              className="h-11"
-              onClick={() => setAcao('zerar')}
-              disabled={montante <= 0}
-            >
-              <PackageCheck aria-hidden />
-              Zerar montante
-            </Button>
+            {tanque && (
+              <Button
+                variant="outline"
+                className="h-11"
+                onClick={() => setAcao('zerar')}
+                disabled={montante <= 0}
+              >
+                <PackageCheck aria-hidden />
+                Zerar montante
+              </Button>
+            )}
             {ehAdmin && (
               <Button variant="outline" className="h-11" onClick={() => setAcao('ajuste')}>
                 <SlidersHorizontal aria-hidden />
