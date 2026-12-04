@@ -1,12 +1,17 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as eventos from '@/lib/eventos'
+import * as lotes from '@/lib/lotes'
 import * as rebanho from '@/lib/rebanho'
 import { FAZENDA_A, renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
 vi.mock('@/lib/rebanho', async (o) => ({
   ...(await o<typeof import('@/lib/rebanho')>()),
   listarAnimais: vi.fn(),
+}))
+vi.mock('@/lib/lotes', async (o) => ({
+  ...(await o<typeof import('@/lib/lotes')>()),
+  protocolosDoAnimal: vi.fn(),
 }))
 vi.mock('@/lib/eventos', async (o) => ({
   ...(await o<typeof import('@/lib/eventos')>()),
@@ -56,9 +61,13 @@ const insem: eventos.Evento = {
   obs: null,
   autor: 'Ana Souza',
   criadoEm: '2026-03-01T10:00:00Z',
+  loteId: null,
 }
 
-beforeEach(() => vi.mocked(eventos.listarEventos).mockResolvedValue([insem]))
+beforeEach(() => {
+  vi.mocked(eventos.listarEventos).mockResolvedValue([insem])
+  vi.mocked(lotes.protocolosDoAnimal).mockResolvedValue([])
+})
 
 describe('ficha do animal — ações por estado', () => {
   it('fêmea vazia: pode inseminar, não pode diagnosticar nem registrar parto', async () => {
@@ -85,6 +94,44 @@ describe('ficha do animal — ações por estado', () => {
       '/rebanho/novo?mae=v1',
     )
     expect(screen.queryByRole('button', { name: /Inseminação/ })).not.toBeInTheDocument()
+    // Perda da prenhez depois do diagnóstico: novo diagnóstico na ficha.
+    expect(screen.getByRole('button', { name: /Diagnóstico/ })).toBeInTheDocument()
+  })
+
+  it('mostra os protocolos de IATF com o resultado e o que veio depois', async () => {
+    const depois: eventos.Evento = {
+      ...insem,
+      id: 'd2',
+      tipo: 'diagnostico',
+      data: '2027-02-10',
+      semen: null,
+      previsaoParto: null,
+      prenhe: false,
+      loteId: 'l1',
+    }
+    vi.mocked(eventos.listarEventos).mockResolvedValue([depois, { ...insem, loteId: 'l1' }])
+    vi.mocked(lotes.protocolosDoAnimal).mockResolvedValue([
+      {
+        loteId: 'l1',
+        loteNome: 'IATF 01/12/2026',
+        inicio: '2026-12-01',
+        status: 'encerrado',
+        iatfEm: '2026-12-12',
+        semen: 'GIR-01 — Radar',
+        comTouro: false,
+        resultado: 'iatf',
+        diagnosticoEm: '2027-01-11',
+        saiuEm: null,
+        motivo: null,
+        eventosDoLote: ['e1'],
+      },
+    ])
+    vi.mocked(rebanho.listarAnimais).mockResolvedValue([vaca('vazia')])
+    renderizarApp(sessaoLogada(), '/rebanho/v1')
+    expect(await screen.findByText('IATF 01/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('Prenha da IATF')).toBeInTheDocument()
+    expect(screen.getByText('D0 01/12/2026 · IATF 12/12/2026 · GIR-01 — Radar')).toBeInTheDocument()
+    expect(screen.getByText('Depois: Diagnóstico vazia em 10/02/2027')).toBeInTheDocument()
   })
 
   it('animal vendido: não muda mais de situação', async () => {

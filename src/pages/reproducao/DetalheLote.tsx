@@ -16,8 +16,12 @@ import {
   diaSemana,
   hojeISO,
   incluirNoLote,
+  lancarDiagnostico,
   lancarIatf,
   lancarRepasse,
+  NOME_RESULTADO,
+  resumoDoLote,
+  taxa,
   marcarPassoFeito,
   obterLote,
   podeEntrar,
@@ -29,6 +33,7 @@ import {
   type DadosIatf,
   type Lote,
   type PassoLote,
+  type ResultadoDiagnostico,
   type VacaLote,
 } from '@/lib/lotes'
 import { dataBR, listarAnimais, NOME_ESTADO, rotuloAnimal, type Animal } from '@/lib/rebanho'
@@ -37,14 +42,13 @@ import { cn } from '@/lib/utils'
 
 const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
 const NOME_STATUS = { ativo: 'Em andamento', encerrado: 'Encerrado', cancelado: 'Cancelado' } as const
-const PROXIMAS: Record<string, string> = {
-  diagnostico: 'O lançamento do diagnóstico chega na próxima atualização.',
-}
 const BOTAO: Record<string, string> = {
   passo: 'Marcar como feito',
   iatf: 'Lançar IATF',
   repasse: 'Lançar repasse',
+  diagnostico: 'Lançar diagnóstico',
 }
+const TOM_RESULTADO = { iatf: 'sucesso', touro: 'sucesso', vazia: 'alerta' } as const
 
 /** Tela do lote (/reproducao/lotes/:id): agenda, passos feitos e vacas. */
 export function DetalheLote() {
@@ -76,6 +80,7 @@ export function DetalheLote() {
   const noLote = vacasNoLote(lote)
   const iatfFeita = lote.passos.some((p) => p.tipo === 'iatf' && p.feitoEm)
   const podeMexerVacas = ehAdmin && ativo && !iatfFeita
+  const resumo = resumoDoLote(lote.vacas)
 
   async function acao(f: () => Promise<void>) {
     setErro(null)
@@ -112,6 +117,24 @@ export function DetalheLote() {
         </p>
       )}
 
+      {lote.status === 'encerrado' && resumo.total > 0 && (
+        <div className="bg-sucesso-suave mt-4 rounded-xl p-4">
+          <p className="text-sm font-medium">Resultado do diagnóstico</p>
+          <p className="mt-1 flex items-baseline gap-2">
+            <span className="text-sucesso text-3xl font-bold tabular-nums">
+              {taxa({ prenhas: resumo.prenhas, total: resumo.total })}%
+            </span>
+            <span className="text-sm">
+              prenhas ({resumo.prenhas} de {resumo.total})
+            </span>
+          </p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            IATF: {resumo.iatf} ({taxa({ prenhas: resumo.iatf, total: resumo.total })}%)
+            {lote.repasse ? ` · Touro: ${resumo.touro}` : ''} · Vazias: {resumo.vazias}
+          </p>
+        </div>
+      )}
+
       {/* Agenda */}
       <h2 className="mt-6 text-lg font-semibold">Agenda</h2>
       <ol className="mt-3 space-y-2">
@@ -119,20 +142,19 @@ export function DetalheLote() {
           <ItemAgenda
             key={p.id}
             passo={p}
+            ativo={ativo}
             vacas={noLote.length}
-            podeMarcar={
-              ativo &&
-              noLote.length > 0 &&
-              (p.tipo === 'passo' || p.tipo === 'iatf' || (p.tipo === 'repasse' && iatfFeita))
-            }
+            podeMarcar={ativo && noLote.length > 0 && (p.tipo === 'passo' || p.tipo === 'iatf' || iatfFeita)}
             detalhe={
               p.tipo === 'iatf' && p.feitoEm && lote.inseminador
                 ? `Inseminador: ${lote.inseminador}`
                 : p.tipo === 'repasse' && p.feitoEm && lote.touro
                   ? `Touro: ${formatarCodigo(lote.touro.codigo)}${lote.touro.nome ? ` — ${lote.touro.nome}` : ''} · ${noLote.filter((v) => v.comTouro).length} vacas`
-                  : p.tipo === 'repasse' && !p.feitoEm && !iatfFeita
-                    ? 'Lance a IATF antes do repasse.'
-                    : null
+                  : (p.tipo === 'repasse' || p.tipo === 'diagnostico') && !p.feitoEm && !iatfFeita
+                    ? `Lance a IATF antes do ${p.tipo === 'repasse' ? 'repasse' : 'diagnóstico'}.`
+                    : p.tipo === 'diagnostico' && p.feitoEm && resumo.total > 0
+                      ? `Prenhas: ${resumo.prenhas} de ${resumo.total} (${taxa({ prenhas: resumo.prenhas, total: resumo.total })}%)`
+                      : null
             }
             aoMarcar={() => (p.tipo === 'passo' ? setFazendo(p) : setLancando(p))}
           />
@@ -219,6 +241,18 @@ export function DetalheLote() {
           }}
         />
       )}
+      {lancando?.tipo === 'diagnostico' && (
+        <JanelaDiagnostico
+          passo={lancando}
+          vacas={noLote}
+          fechar={() => setLancando(null)}
+          confirmar={async (data, linhas) => {
+            await lancarDiagnostico(lancando.id, data, linhas)
+            setLancando(null)
+            carregar()
+          }}
+        />
+      )}
       {fazendo && (
         <JanelaFeito
           passo={fazendo}
@@ -237,18 +271,21 @@ export function DetalheLote() {
 
 function ItemAgenda({
   passo: p,
+  ativo,
   vacas,
   podeMarcar,
   detalhe,
   aoMarcar,
 }: {
   passo: PassoLote
+  ativo: boolean
   vacas: number
   podeMarcar: boolean
   detalhe: string | null
   aoMarcar: () => void
 }) {
-  const situacao = situacaoPasso(p)
+  // Lote encerrado ou cancelado: passo não feito não está mais "atrasado".
+  const situacao = ativo || p.feitoEm ? situacaoPasso(p) : 'futuro'
   return (
     <li
       className={cn(
@@ -290,14 +327,12 @@ function ItemAgenda({
               ))}
             </ul>
           )}
-          {p.feitoEm ? (
+          {p.feitoEm && (
             <p className="text-sucesso mt-1 flex items-center gap-1 text-sm font-medium">
               <CircleCheck className="size-4" aria-hidden />
               Feito em {diaMes(p.feitoEm)}
               {p.feitoPor ? ` por ${p.feitoPor}` : ''}
             </p>
-          ) : (
-            PROXIMAS[p.tipo] && <p className="text-muted-foreground mt-1 text-xs">{PROXIMAS[p.tipo]}</p>
           )}
           {detalhe && <p className="text-muted-foreground mt-0.5 text-sm">{detalhe}</p>}
         </div>
@@ -347,8 +382,12 @@ function ItemVaca({
         <span className={cn('min-w-0 flex-1 truncate font-medium', v.saiuEm && 'line-through')}>
           {rotulo}
         </span>
-        {v.comTouro && !v.saiuEm && <Pilula tom="info">Com o touro</Pilula>}
-        {v.estado && !v.saiuEm && <Pilula tom={TOM_ESTADO[v.estado]}>{NOME_ESTADO[v.estado]}</Pilula>}
+        {v.comTouro && !v.saiuEm && !v.diagnostico && <Pilula tom="info">Com o touro</Pilula>}
+        {v.diagnostico && !v.saiuEm ? (
+          <Pilula tom={TOM_RESULTADO[v.diagnostico]}>{NOME_RESULTADO[v.diagnostico]}</Pilula>
+        ) : (
+          v.estado && !v.saiuEm && <Pilula tom={TOM_ESTADO[v.estado]}>{NOME_ESTADO[v.estado]}</Pilula>
+        )}
         {podeMexer && !v.saiuEm && !tirando && (
           <Button
             variant="ghost"
@@ -704,7 +743,13 @@ function JanelaIatf({
       <div className="space-y-4 overflow-y-auto p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo id="iatf-data" rotulo="Data da IATF">
-            <Input id="iatf-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <Input
+              id="iatf-data"
+              type="date"
+              max={hoje}
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+            />
           </Campo>
           <Campo id="iatf-inseminador" rotulo="Inseminador">
             <Select
@@ -871,7 +916,13 @@ function JanelaRepasse({
       <div className="space-y-4 overflow-y-auto p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo id="rep-data" rotulo="Data em que o touro entrou">
-            <Input id="rep-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <Input
+              id="rep-data"
+              type="date"
+              max={hoje}
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+            />
           </Campo>
           <Campo id="rep-touro" rotulo="Touro">
             <Select id="rep-touro" value={touroId} onChange={(e) => setTouroId(e.target.value)}>
@@ -940,6 +991,154 @@ function JanelaRepasse({
         >
           <Check aria-hidden />
           {enviando ? 'Salvando…' : 'Lançar repasse'}
+        </Button>
+      </div>
+    </Janela>
+  )
+}
+
+const OPCOES_RESULTADO: { v: ResultadoDiagnostico; rotulo: string }[] = [
+  { v: 'iatf', rotulo: 'Prenha IATF' },
+  { v: 'touro', rotulo: 'Prenha touro' },
+  { v: 'vazia', rotulo: 'Vazia' },
+]
+
+/** Lançar o diagnóstico: para cada vaca, prenha da IATF, prenha do touro ou vazia. Encerra o lote. */
+function JanelaDiagnostico({
+  passo,
+  vacas,
+  fechar,
+  confirmar,
+}: {
+  passo: PassoLote
+  vacas: VacaLote[]
+  fechar: () => void
+  confirmar: (data: string, linhas: { id: string; resultado: ResultadoDiagnostico | '' }[]) => Promise<void>
+}) {
+  const hoje = hojeISO()
+  const [data, setData] = useState(passo.data <= hoje ? passo.data : hoje)
+  const [linhas, setLinhas] = useState(() =>
+    vacas.map((v) => ({ id: v.id, resultado: '' as ResultadoDiagnostico | '' })),
+  )
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  const faltam = linhas.filter((l) => !l.resultado).length
+  const prenhas = linhas.filter((l) => l.resultado === 'iatf' || l.resultado === 'touro').length
+  const mudar = (id: string, resultado: ResultadoDiagnostico) =>
+    setLinhas((ls) => ls.map((l) => (l.id === id ? { ...l, resultado } : l)))
+
+  async function enviar() {
+    setErro(null)
+    setEnviando(true)
+    try {
+      await confirmar(data, linhas)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Janela titulo="Lançar diagnóstico" subtitulo={passo.nome} fechar={fechar}>
+      <div className="space-y-4 overflow-y-auto p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo id="diag-data" rotulo="Data do diagnóstico">
+            <Input
+              id="diag-data"
+              type="date"
+              max={hoje}
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+            />
+          </Campo>
+          <Campo id="diag-todas" rotulo="Marcar todas como">
+            <Select
+              id="diag-todas"
+              value=""
+              onChange={(e) => {
+                const r = e.target.value as ResultadoDiagnostico
+                if (r) setLinhas((ls) => ls.map((l) => ({ ...l, resultado: r })))
+              }}
+            >
+              <option value="">Escolha…</option>
+              <option value="iatf">Prenha da IATF</option>
+              <option value="vazia">Vazia</option>
+            </Select>
+          </Campo>
+        </div>
+
+        <div>
+          <p className="text-sm font-medium">
+            Vacas ({prenhas} de {linhas.length} prenhas)
+          </p>
+          <p className="text-muted-foreground text-xs">
+            &quot;Prenha touro&quot; aparece só para as vacas que ficaram com o touro no repasse.
+          </p>
+          <ul className="mt-2 divide-y rounded-xl border">
+            {vacas.map((v) => {
+              const l = linhas.find((x) => x.id === v.id)!
+              const rotulo = rotuloAnimal(v)
+              return (
+                <li key={v.id} className="px-3 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-sm font-bold">
+                      {formatarCodigo(v.codigo)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{rotulo}</span>
+                    {v.comTouro && <Pilula tom="info">Com o touro</Pilula>}
+                  </div>
+                  <div role="radiogroup" aria-label={`Resultado de ${rotulo}`} className="mt-2 flex gap-2">
+                    {OPCOES_RESULTADO.filter((o) => o.v !== 'touro' || v.comTouro).map((o) => (
+                      <label
+                        key={o.v}
+                        className={cn(
+                          'has-focus-visible:ring-ring flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md border px-1 text-center text-sm font-medium has-focus-visible:ring-2',
+                          l.resultado === o.v
+                            ? o.v === 'vazia'
+                              ? 'border-alerta bg-alerta-suave text-alerta'
+                              : 'border-sucesso bg-sucesso-suave text-sucesso'
+                            : 'hover:bg-muted',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name={`diag-${v.id}`}
+                          aria-label={`${o.rotulo}: ${rotulo}`}
+                          className="sr-only"
+                          checked={l.resultado === o.v}
+                          onChange={() => mudar(v.id, o.v)}
+                        />
+                        {o.rotulo}
+                      </label>
+                    ))}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+        <p className="text-muted-foreground text-sm">
+          Cada vaca recebe o diagnóstico no histórico e o lote é encerrado. Mudanças depois disso (perda da
+          prenhez, parto) são lançadas na ficha do animal e ficam ligadas a este lote.
+        </p>
+      </div>
+      <div className="border-t p-4">
+        {erro && (
+          <p
+            role="alert"
+            className="bg-alerta-suave text-alerta mb-3 rounded-md px-3 py-2 text-sm font-medium"
+          >
+            {erro}
+          </p>
+        )}
+        <Button className="w-full" size="lg" disabled={enviando || !data || faltam > 0} onClick={enviar}>
+          <Check aria-hidden />
+          {enviando
+            ? 'Salvando…'
+            : faltam > 0
+              ? `Falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'vaca' : 'vacas'}`
+              : 'Lançar diagnóstico e encerrar o lote'}
         </Button>
       </div>
     </Janela>

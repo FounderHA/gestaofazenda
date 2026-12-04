@@ -8,7 +8,13 @@ import { renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
 vi.mock('@/lib/lotes', async (original) => {
   const real = await original<typeof import('@/lib/lotes')>()
-  return { ...real, obterLote: vi.fn(), marcarPassoFeito: vi.fn(), lancarIatf: vi.fn() }
+  return {
+    ...real,
+    obterLote: vi.fn(),
+    marcarPassoFeito: vi.fn(),
+    lancarIatf: vi.fn(),
+    lancarDiagnostico: vi.fn(),
+  }
 })
 vi.mock('@/lib/reproducao', async (original) => {
   const real = await original<typeof import('@/lib/reproducao')>()
@@ -31,11 +37,13 @@ const vaca = (id: string, codigo: string, nome: string) => ({
   motivo: null,
   inseminada: false,
   comTouro: false,
+  diagnostico: null,
 })
 
 beforeEach(() => {
   vi.mocked(reproducao.listarInseminadores).mockResolvedValue([{ id: 'i1', nome: 'João', ativo: true }])
   vi.mocked(lotes.lancarIatf).mockResolvedValue(undefined)
+  vi.mocked(lotes.lancarDiagnostico).mockResolvedValue(undefined)
   vi.mocked(eventos.listarSemen).mockResolvedValue([
     {
       id: 's1',
@@ -119,5 +127,44 @@ describe('tela do lote', () => {
         { id: 'v2', inseminada: false, semenId: 's1' },
       ],
     })
+  })
+
+  it('lança o diagnóstico: prenha do touro só para quem ficou com o touro', async () => {
+    const user = userEvent.setup()
+    const base = await vi.mocked(lotes.obterLote).getMockImplementation()!('l1')
+    vi.mocked(lotes.obterLote).mockResolvedValue({
+      ...base!,
+      passos: [
+        { ...base!.passos[1], feitoEm: '2026-12-12' },
+        {
+          id: 'p41',
+          dia: 41,
+          nome: 'Tirar o touro e diagnóstico',
+          tipo: 'diagnostico',
+          data: '2027-01-11',
+          feitoEm: null,
+          feitoPor: null,
+          produtos: [],
+        },
+      ],
+      vacas: [
+        { ...vaca('v1', 'AAAAAAA', 'Mimosa'), inseminada: true, comTouro: true },
+        { ...vaca('v2', 'BBBBBBB', 'Estrela'), inseminada: true },
+      ],
+    })
+    renderizarApp(sessaoLogada(), '/reproducao/lotes/l1')
+    await user.click(await screen.findByRole('button', { name: 'Lançar diagnóstico' }))
+    const janela = screen.getByRole('dialog', { name: 'Lançar diagnóstico' })
+    expect(within(janela).getByRole('radio', { name: 'Prenha touro: Mimosa' })).toBeInTheDocument()
+    expect(within(janela).queryByRole('radio', { name: 'Prenha touro: Estrela' })).not.toBeInTheDocument()
+    expect(within(janela).getByRole('button', { name: 'Faltam 2 vacas' })).toBeDisabled()
+
+    await user.click(within(janela).getByRole('radio', { name: 'Prenha touro: Mimosa' }))
+    await user.click(within(janela).getByRole('radio', { name: 'Vazia: Estrela' }))
+    await user.click(within(janela).getByRole('button', { name: 'Lançar diagnóstico e encerrar o lote' }))
+    expect(lotes.lancarDiagnostico).toHaveBeenCalledWith('p41', expect.any(String), [
+      { id: 'v1', resultado: 'touro' },
+      { id: 'v2', resultado: 'vazia' },
+    ])
   })
 })

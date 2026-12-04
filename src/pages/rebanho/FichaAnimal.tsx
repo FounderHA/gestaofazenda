@@ -8,9 +8,11 @@ import { FotosAnimal } from '@/components/rebanho/FotosAnimal'
 import type { Foto } from '@/lib/fotos'
 import { CartaoAnimal } from '@/components/rebanho/CartaoAnimal'
 import { HistoricoAnimal } from '@/components/rebanho/HistoricoAnimal'
+import { ProtocolosAnimal } from '@/components/rebanho/ProtocolosAnimal'
+import { protocolosDoAnimal, type ProtocoloDoAnimal } from '@/lib/lotes'
 import { Pilula } from '@/components/ui/pilula'
 import { Painel } from '@/components/ui/painel'
-import { Baby, Camera, CirclePlus, FilePen, HeartPulse, History, IdCard, Users } from 'lucide-react'
+import { Baby, Camera, CirclePlus, FilePen, HeartPulse, History, IdCard, Layers, Users } from 'lucide-react'
 import { formatarCodigo } from '@/lib/codigo-animal'
 import { diasAte, listarEventos, type Evento } from '@/lib/eventos'
 import {
@@ -34,6 +36,7 @@ export function FichaAnimal() {
   const fazendaId = sessao.fazendaAtiva!.id
   const [rebanho, setRebanho] = useState<Animal[] | null>(null)
   const [eventos, setEventos] = useState<Evento[]>([])
+  const [protocolos, setProtocolos] = useState<ProtocoloDoAnimal[]>([])
   const [erro, setErro] = useState(false)
   const [fotoPrincipal, setFotoPrincipal] = useState<Foto | null>(null)
 
@@ -45,6 +48,10 @@ export function FichaAnimal() {
         setEventos(evs)
       })
       .catch(() => setErro(true))
+    // Os protocolos de IATF são um extra: se falharem, a ficha abre do mesmo jeito.
+    protocolosDoAnimal(id)
+      .then(setProtocolos)
+      .catch(() => setProtocolos([]))
   }, [fazendaId, id])
 
   useEffect(carregar, [carregar])
@@ -173,6 +180,12 @@ export function FichaAnimal() {
               </dl>
             )}
           </div>
+        </Painel>
+      )}
+
+      {protocolos.length > 0 && (
+        <Painel icone={Layers} tom="info" titulo="Protocolos de IATF" total={protocolos.length}>
+          <ProtocolosAnimal protocolos={protocolos} eventos={eventos} />
         </Painel>
       )}
 

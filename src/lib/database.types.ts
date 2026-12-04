@@ -784,6 +784,8 @@ export type Database = {
           batch_id: string
           created_at: string
           created_by: string | null
+          diagnosis: string | null
+          diagnosis_event_id: string | null
           farm_id: string
           id: string
           removed_on: string | null
@@ -800,6 +802,8 @@ export type Database = {
           batch_id: string
           created_at?: string
           created_by?: string | null
+          diagnosis?: string | null
+          diagnosis_event_id?: string | null
           farm_id: string
           id?: string
           removed_on?: string | null
@@ -815,6 +819,8 @@ export type Database = {
           batch_id?: string
           created_at?: string
           created_by?: string | null
+          diagnosis?: string | null
+          diagnosis_event_id?: string | null
           farm_id?: string
           id?: string
           removed_on?: string | null
@@ -844,6 +850,13 @@ export type Database = {
             columns: ['batch_id']
             isOneToOne: false
             referencedRelation: 'repro_batches'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'repro_batch_animals_diagnosis_event_id_fkey'
+            columns: ['diagnosis_event_id']
+            isOneToOne: false
+            referencedRelation: 'animal_events'
             referencedColumns: ['id']
           },
           {
@@ -1896,6 +1909,10 @@ export type Database = {
       log_failed_login: { Args: { p_email: string }; Returns: undefined }
       milk_balance: { Args: { p_farm: string }; Returns: number }
       register_repro_batch_ai: { Args: { p_data: Json; p_date: string; p_step: string }; Returns: undefined }
+      register_repro_batch_diagnosis: {
+        Args: { p_data: Json; p_date: string; p_step: string }
+        Returns: undefined
+      }
       save_repro_protocol: { Args: { p_data: Json; p_farm: string; p_id: string }; Returns: string }
       start_repro_batch_bull: { Args: { p_data: Json; p_date: string; p_step: string }; Returns: undefined }
     }

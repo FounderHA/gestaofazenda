@@ -12,7 +12,7 @@ vi.mock('@/lib/reproducao', async (original) => {
 })
 vi.mock('@/lib/lotes', async (original) => {
   const real = await original<typeof import('@/lib/lotes')>()
-  return { ...real, listarLotes: vi.fn() }
+  return { ...real, listarLotes: vi.fn(), listarResultados: vi.fn().mockResolvedValue([]) }
 })
 vi.mock('@/lib/estoque', async (original) => {
   const real = await original<typeof import('@/lib/estoque')>()
