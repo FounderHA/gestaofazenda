@@ -174,19 +174,98 @@ export interface DiaLeite {
   estimado: number
 }
 
-/** Produção e estimativa dos últimos `n` dias (do mais antigo para hoje). */
-export function historicoDiario(
+const dataDe = (iso: string) => {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(a, m - 1, d)
+}
+export const ehDataISO = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(dataDe(v).getTime())
+
+export function somarDias(iso: string, n: number): string {
+  const d = dataDe(iso)
+  d.setDate(d.getDate() + n)
+  return hojeISO(d)
+}
+
+/** Soma meses mantendo o dia (31/08 − 6 meses = 28/02, não 03/03). */
+export function somarMeses(iso: string, n: number): string {
+  const d = dataDe(iso)
+  const dia = d.getDate()
+  d.setDate(1)
+  d.setMonth(d.getMonth() + n)
+  const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  d.setDate(Math.min(dia, ultimo))
+  return hojeISO(d)
+}
+
+/** Período do gráfico: no máximo 6 meses, terminando no máximo hoje. */
+export const MESES_MAX_PERIODO = 6
+
+export interface Periodo {
+  inicio: string
+  fim: string
+}
+
+/** Padrão: hoje e os 6 dias antes (ex.: hoje 10/12 → 03/12 a 10/12). */
+export function periodoPadrao(hoje = new Date()): Periodo {
+  const fim = hojeISO(hoje)
+  return { inicio: somarDias(fim, -6), fim }
+}
+
+/**
+ * Deixa o período válido depois que o usuário mudou uma das datas: o fim não
+ * passa de hoje, o início não passa do fim e a distância é de no máximo 6
+ * meses. A data que o usuário mexeu é respeitada; a outra é que se ajusta.
+ */
+export function ajustarPeriodo(p: Periodo, mudou: 'inicio' | 'fim', hoje = new Date()): Periodo {
+  const max = hojeISO(hoje)
+  let { inicio, fim } = p
+  if (fim > max) fim = max
+  if (inicio > max) inicio = max
+  if (mudou === 'inicio') {
+    if (inicio > fim) fim = inicio
+    const limite = somarMeses(inicio, MESES_MAX_PERIODO)
+    if (fim > limite) fim = limite
+  } else {
+    if (fim < inicio) inicio = fim
+    const limite = somarMeses(fim, -MESES_MAX_PERIODO)
+    if (inicio < limite) inicio = limite
+  }
+  return { inicio, fim }
+}
+
+/** Produção (com correções) de um período, para o gráfico. */
+export async function listarProducao(fazendaId: string, p: Periodo): Promise<Lancamento[]> {
+  const { data, error } = await supabase
+    .from('milk_entries')
+    .select('id, kind, liters, occurred_on, corrects_id')
+    .eq('farm_id', fazendaId)
+    .in('kind', ['producao', 'correcao'])
+    .gte('occurred_on', p.inicio)
+    .lte('occurred_on', p.fim)
+  if (error) throw error
+  return data.map((l) => ({
+    id: l.id,
+    tipo: l.kind as TipoLeite,
+    litros: Number(l.liters),
+    data: l.occurred_on,
+    obs: null,
+    autor: null,
+    em: '',
+    corrigeId: l.corrects_id,
+  }))
+}
+
+/** Produção e estimativa de cada dia do período (do mais antigo ao fim). */
+export function historicoPeriodo(
   lista: Lancamento[],
   animais: { situacao: string; leite: number | null }[],
   diasOrdenha: number[],
-  n: number,
-  hoje = new Date(),
+  p: Periodo,
 ): DiaLeite[] {
   const porDia = producaoPorDia(lista)
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(hoje)
-    d.setDate(d.getDate() - (n - 1 - i))
-    const iso = hojeISO(d)
-    return { iso, litros: porDia.get(iso) ?? 0, estimado: estimativa(animais, diasOrdenha, d) }
-  })
+  const dias: DiaLeite[] = []
+  for (let iso = p.inicio; iso <= p.fim; iso = somarDias(iso, 1)) {
+    dias.push({ iso, litros: porDia.get(iso) ?? 0, estimado: estimativa(animais, diasOrdenha, dataDe(iso)) })
+  }
+  return dias
 }
