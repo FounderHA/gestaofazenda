@@ -441,7 +441,9 @@ export function descrever(l: Linha, nomes: Nomes): Entrada | null {
             ? `zerou o montante (venda): ${litrosBR(litros)}`
             : d.kind === 'perda'
               ? `zerou o montante (perda): ${litrosBR(litros)}`
-              : `fez ajuste no leite: ${Number(d.liters) > 0 ? '+' : '−'}${litrosBR(litros)}`
+              : d.kind === 'correcao'
+                ? `corrigiu a produção de leite: ${Number(d.liters) > 0 ? '+' : '−'}${litrosBR(litros)}${dia}`
+                : `fez ajuste no leite: ${Number(d.liters) > 0 ? '+' : '−'}${litrosBR(litros)}`
       break
     }
     case 'stock_items':

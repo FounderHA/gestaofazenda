@@ -3,16 +3,18 @@ import { supabase } from '@/lib/supabase'
 
 /*
  * Leite (Etapa 10). Lançamentos imutáveis no tanque: produção (+), venda e
- * perda (−, "zerar montante") e ajuste (±, só Admin). Montante = soma.
+ * perda (−, "zerar montante"), ajuste (±, só Admin) e correção (±, só Admin,
+ * ligada a uma produção lançada errada). Montante = soma.
  */
 
-export type TipoLeite = 'producao' | 'venda' | 'perda' | 'ajuste'
+export type TipoLeite = 'producao' | 'venda' | 'perda' | 'ajuste' | 'correcao'
 
 export const NOME_TIPO_LEITE: Record<TipoLeite, string> = {
   producao: 'Produção',
   venda: 'Venda',
   perda: 'Perda',
   ajuste: 'Ajuste',
+  correcao: 'Correção',
 }
 
 /** Domingo = 0 … sábado = 6 (como no banco). */
@@ -26,6 +28,8 @@ export interface Lancamento {
   obs: string | null
   autor: string | null
   em: string
+  /** Na correção: a produção que ela corrige. */
+  corrigeId: string | null
 }
 
 export function hojeISO(base = new Date()): string {
@@ -42,7 +46,7 @@ export async function listarLancamentos(fazendaId: string, dias = 60): Promise<L
   desde.setDate(desde.getDate() - dias)
   const { data, error } = await supabase
     .from('milk_entries')
-    .select('id, kind, liters, occurred_on, notes, created_by, created_at')
+    .select('id, kind, liters, occurred_on, notes, created_by, created_at, corrects_id')
     .eq('farm_id', fazendaId)
     .gte('occurred_on', hojeISO(desde))
     .order('occurred_on', { ascending: false })
@@ -62,6 +66,7 @@ export async function listarLancamentos(fazendaId: string, dias = 60): Promise<L
     obs: l.notes,
     autor: l.created_by ? (autores.get(l.created_by) ?? null) : null,
     em: l.created_at,
+    corrigeId: l.corrects_id,
   }))
 }
 
@@ -124,9 +129,64 @@ export async function lancar(fazendaId: string, n: NovoLancamento) {
   }
 }
 
-/** Produção lançada por dia (YYYY-MM-DD → litros). */
+/** Produção lançada por dia (YYYY-MM-DD → litros), já com as correções. */
 export function producaoPorDia(lista: Lancamento[]): Map<string, number> {
   const mapa = new Map<string, number>()
-  for (const l of lista) if (l.tipo === 'producao') mapa.set(l.data, (mapa.get(l.data) ?? 0) + l.litros)
+  for (const l of lista)
+    if (l.tipo === 'producao' || l.tipo === 'correcao') mapa.set(l.data, (mapa.get(l.data) ?? 0) + l.litros)
   return mapa
+}
+
+/** Valor atual de uma produção: o lançado mais as correções dela. */
+export function valorCorrigido(lista: Lancamento[], producao: Lancamento): number {
+  return lista.filter((l) => l.corrigeId === producao.id).reduce((t, l) => t + l.litros, producao.litros)
+}
+
+/** Corrige uma produção lançada errada: grava a diferença ligada a ela. */
+export async function corrigirProducao(
+  fazendaId: string,
+  producao: Lancamento,
+  atual: number,
+  certo: string,
+) {
+  const valor = lerNumeroBR(certo)
+  if (valor === null || Number.isNaN(valor) || valor < 0) throw new Error('Informe o valor certo em litros.')
+  const diferenca = Math.round((valor - atual) * 100) / 100
+  if (diferenca === 0) throw new Error('O valor certo é igual ao atual.')
+  const { error } = await supabase.from('milk_entries').insert({
+    id: crypto.randomUUID(),
+    farm_id: fazendaId,
+    kind: 'correcao',
+    liters: diferenca,
+    occurred_on: producao.data,
+    corrects_id: producao.id,
+    notes: `Correção da produção: ${litrosBR(atual)} → ${litrosBR(valor)}`,
+  })
+  if (error) {
+    if (error.code === '42501' || error.code === '23514') throw new Error(error.message)
+    throw new Error('Não foi possível salvar. Tente de novo.')
+  }
+}
+
+export interface DiaLeite {
+  iso: string
+  litros: number
+  estimado: number
+}
+
+/** Produção e estimativa dos últimos `n` dias (do mais antigo para hoje). */
+export function historicoDiario(
+  lista: Lancamento[],
+  animais: { situacao: string; leite: number | null }[],
+  diasOrdenha: number[],
+  n: number,
+  hoje = new Date(),
+): DiaLeite[] {
+  const porDia = producaoPorDia(lista)
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(hoje)
+    d.setDate(d.getDate() - (n - 1 - i))
+    const iso = hojeISO(d)
+    return { iso, litros: porDia.get(iso) ?? 0, estimado: estimativa(animais, diasOrdenha, d) }
+  })
 }

@@ -199,7 +199,14 @@ Qualquer status aberto ─(Admin)─► Cancelada (com motivo)
   **montante**.
 - **Zerar montante:** saída com motivo **Venda** ou **Perda** (só
   quantidade). Mantém o histórico.
-- Operador lança e zera. Correções de lançamentos errados: ajuste pelo Admin.
+- Operador lança e zera. **Ajuste** do montante (Admin) só aparece em
+  fazenda com tanque.
+- **Correção** de produção lançada errada (ex.: 1.000 em vez de 100): o
+  Admin informa o valor certo; o sistema cria um lançamento de correção
+  ligado à produção, no mesmo dia, com a diferença. O original continua no
+  histórico (nada é apagado); a produção do dia e o montante ficam certos.
+- **Histórico da produção:** gráfico de barras dos últimos 7, 30 ou 60 dias
+  (já com as correções), com a estimativa de cada dia, total e média.
 
 ## 9. Estoque
 
