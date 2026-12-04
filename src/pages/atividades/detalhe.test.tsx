@@ -69,6 +69,17 @@ async function abrirRegistro() {
   return user
 }
 
+describe('ordem da tela', () => {
+  it('"O que fazer agora" (registrar execução, cancelar) vem antes dos materiais', async () => {
+    renderizarApp(sessaoLogada(), '/atividades/t1')
+    const acoes = await screen.findByRole('heading', { name: 'O que fazer agora' })
+    const materiais = screen.getByRole('heading', { name: /Materiais necessários/ })
+    expect(acoes.compareDocumentPosition(materiais) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Registrar execução/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Cancelar atividade/ })).toBeInTheDocument()
+  })
+})
+
 describe('materiais', () => {
   it('lista os materiais e avisa quando o estoque não basta', async () => {
     renderizarApp(sessaoLogada(), '/atividades/t1')
