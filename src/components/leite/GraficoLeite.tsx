@@ -1,9 +1,19 @@
 import { useState } from 'react'
-import { DIAS_SEMANA, litrosBR, type DiaLeite } from '@/lib/leite'
+import { RotateCcw } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import {
+  ajustarPeriodo,
+  DIAS_SEMANA,
+  ehDataISO,
+  hojeISO,
+  litrosBR,
+  MESES_MAX_PERIODO,
+  periodoPadrao,
+  somarMeses,
+  type DiaLeite,
+  type Periodo,
+} from '@/lib/leite'
 import { cn } from '@/lib/utils'
-
-const PERIODOS = [7, 30, 60] as const
-export type Periodo = (typeof PERIODOS)[number]
 
 function rotuloDia(iso: string) {
   const [a, m, d] = iso.split('-').map(Number)
@@ -11,46 +21,80 @@ function rotuloDia(iso: string) {
 }
 
 /**
- * Gráfico de barras da produção diária (7, 30 ou 60 dias). A linha tracejada
- * em cada barra é a estimativa do dia. Tocar numa barra mostra o dia.
+ * Gráfico de barras da produção diária no período escolhido (data inicial e
+ * final; no máximo 6 meses, até hoje). A linha tracejada em cada barra é a
+ * estimativa do dia. Tocar numa barra mostra o dia.
  */
 export function GraficoLeite({
   dias,
   periodo,
   mudarPeriodo,
+  carregando = false,
 }: {
   dias: DiaLeite[]
   periodo: Periodo
   mudarPeriodo: (p: Periodo) => void
+  carregando?: boolean
 }) {
   const [escolhido, setEscolhido] = useState<string | null>(null)
+  const hoje = hojeISO()
+  const padrao = periodoPadrao()
+  const ehPadrao = periodo.inicio === padrao.inicio && periodo.fim === padrao.fim
   const maior = Math.max(1, ...dias.map((d) => Math.max(d.litros, d.estimado)))
   const comProducao = dias.filter((d) => d.litros > 0)
   const total = comProducao.reduce((t, d) => t + d.litros, 0)
   const media = comProducao.length ? total / comProducao.length : 0
   const dia = dias.find((d) => d.iso === escolhido) ?? dias[dias.length - 1]
 
+  function mudar(campo: 'inicio' | 'fim', valor: string) {
+    if (!ehDataISO(valor)) return
+    mudarPeriodo(ajustarPeriodo({ ...periodo, [campo]: valor }, campo))
+    setEscolhido(null)
+  }
+
   return (
     <div>
-      <div role="tablist" aria-label="Período" className="bg-muted grid grid-cols-3 gap-1 rounded-xl p-1">
-        {PERIODOS.map((p) => (
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-sm font-medium">
+          De
+          <Input
+            type="date"
+            className="mt-1"
+            aria-label="Data inicial"
+            value={periodo.inicio}
+            min={somarMeses(periodo.fim, -MESES_MAX_PERIODO)}
+            max={periodo.fim}
+            onChange={(e) => mudar('inicio', e.target.value)}
+          />
+        </label>
+        <label className="text-sm font-medium">
+          Até
+          <Input
+            type="date"
+            className="mt-1"
+            aria-label="Data final"
+            value={periodo.fim}
+            min={periodo.inicio}
+            max={hoje}
+            onChange={(e) => mudar('fim', e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="text-muted-foreground mt-1.5 flex items-center justify-between gap-2 text-xs">
+        <span>Até {MESES_MAX_PERIODO} meses, terminando no máximo hoje.</span>
+        {!ehPadrao && (
           <button
-            key={p}
             type="button"
-            role="tab"
-            aria-selected={periodo === p}
-            className={cn(
-              'h-9 rounded-lg text-sm font-medium',
-              periodo === p ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground',
-            )}
+            className="text-foreground inline-flex shrink-0 items-center gap-1 font-medium underline"
             onClick={() => {
-              mudarPeriodo(p)
+              mudarPeriodo(padrao)
               setEscolhido(null)
             }}
           >
-            {p} dias
+            <RotateCcw className="size-3" aria-hidden />
+            Últimos 7 dias
           </button>
-        ))}
+        )}
       </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -61,9 +105,14 @@ export function GraficoLeite({
 
       {/* Barras */}
       <div
-        className={cn('mt-4 flex h-44 items-end', dias.length > 30 ? 'gap-px' : 'gap-1')}
+        className={cn(
+          'mt-4 flex h-44 items-end transition-opacity',
+          dias.length > 60 ? 'gap-0' : dias.length > 30 ? 'gap-px' : 'gap-1',
+          carregando && 'opacity-50',
+        )}
         role="group"
-        aria-label={`Produção dos últimos ${dias.length} dias`}
+        aria-label={`Produção de ${rotuloDia(periodo.inicio)} a ${rotuloDia(periodo.fim)}`}
+        aria-busy={carregando}
       >
         {dias.map((d) => {
           const ativo = d.iso === dia?.iso
@@ -97,8 +146,8 @@ export function GraficoLeite({
         })}
       </div>
       <div className="text-muted-foreground mt-1 flex justify-between text-xs tabular-nums">
-        <span>{dias[0] && rotuloDia(dias[0].iso)}</span>
-        <span>{dias.length > 0 && rotuloDia(dias[dias.length - 1].iso)}</span>
+        <span>{rotuloDia(periodo.inicio)}</span>
+        <span>{rotuloDia(periodo.fim)}</span>
       </div>
 
       {dia && (

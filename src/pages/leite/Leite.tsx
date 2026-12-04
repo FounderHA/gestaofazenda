@@ -1,35 +1,38 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Droplets, Milk, PackageCheck, Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
-import { GraficoLeite, type Periodo } from '@/components/leite/GraficoLeite'
+import { Check, Droplets, Milk, PackageCheck, Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { GraficoLeite } from '@/components/leite/GraficoLeite'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Input } from '@/components/ui/input'
 import { Painel } from '@/components/ui/painel'
-import { ChartColumn, CirclePlus, List } from 'lucide-react'
+import { ChartColumn, List } from 'lucide-react'
 import { dataHoraBR } from '@/lib/auditoria'
 import {
   corrigirProducao,
   estimativa,
-  historicoDiario,
+  historicoPeriodo,
   hojeISO,
   lancar,
   listarLancamentos,
+  listarProducao,
   litrosBR,
   NOME_TIPO_LEITE,
   obterDiasOrdenha,
   obterMontante,
+  periodoPadrao,
   producaoPorDia,
   valorCorrigido,
   type Lancamento,
   type NovoLancamento,
+  type Periodo,
   type TipoLeite,
 } from '@/lib/leite'
 import { dataBR, listarAnimais, type Animal } from '@/lib/rebanho'
 import { cn } from '@/lib/utils'
 
-type Acao = 'producao' | 'zerar' | 'ajuste' | null
+type Acao = 'zerar' | 'ajuste' | null
 
 const ICONE: Record<TipoLeite, typeof Milk> = {
   producao: Droplets,
@@ -52,7 +55,8 @@ export function Leite() {
   const [erro, setErro] = useState(false)
   const [versao, setVersao] = useState(0)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
-  const [periodo, setPeriodo] = useState<Periodo>(7)
+  const [periodo, setPeriodo] = useState<Periodo>(() => periodoPadrao())
+  const [producao, setProducao] = useState<{ chave: string; lista: Lancamento[] } | null>(null)
   const [corrigindo, setCorrigindo] = useState<string | null>(null)
 
   useEffect(() => {
@@ -76,13 +80,27 @@ export function Leite() {
     }
   }, [fazendaId, versao])
 
+  // Produção do período do gráfico (até 6 meses): busca à parte da lista.
+  const chavePeriodo = `${fazendaId}|${periodo.inicio}|${periodo.fim}|${versao}`
+  useEffect(() => {
+    let ativo = true
+    listarProducao(fazendaId, periodo)
+      .then((lista) => ativo && setProducao({ chave: chavePeriodo, lista }))
+      .catch(() => ativo && setProducao({ chave: chavePeriodo, lista: [] }))
+    return () => {
+      ativo = false
+    }
+  }, [fazendaId, periodo, chavePeriodo])
+
   const porDia = useMemo(() => producaoPorDia(lancamentos ?? []), [lancamentos])
   const hoje = hojeISO()
   const estimadoHoje = Math.round(estimativa(animais, dias))
   const historico = useMemo(
-    () => historicoDiario(lancamentos ?? [], animais, dias, periodo),
-    [lancamentos, animais, dias, periodo],
+    () => historicoPeriodo(producao?.lista ?? [], animais, dias, periodo),
+    [producao, animais, dias, periodo],
   )
+  const carregandoGrafico = producao?.chave !== chavePeriodo
+  const ordenhaHoje = dias.includes(new Date().getDay())
 
   if (erro) {
     return (
@@ -103,17 +121,39 @@ export function Leite() {
           <div className="bg-card border-primary col-span-2 rounded-2xl border-2 p-4 sm:col-span-1">
             <p className="text-muted-foreground text-sm font-medium">Montante no tanque</p>
             <p className="mt-1 text-4xl font-bold tabular-nums">{litrosBR(montante)}</p>
+            {/* Ações do tanque ficam junto do montante. Ajuste: só Admin. */}
+            <div className={cn('mt-3 grid gap-2', ehAdmin && 'grid-cols-2')}>
+              <Button
+                variant={acao === 'zerar' ? 'default' : 'outline'}
+                className="h-10"
+                onClick={() => setAcao(acao === 'zerar' ? null : 'zerar')}
+                disabled={montante <= 0}
+              >
+                <PackageCheck aria-hidden />
+                Zerar
+              </Button>
+              {ehAdmin && (
+                <Button
+                  variant={acao === 'ajuste' ? 'default' : 'outline'}
+                  className="h-10"
+                  onClick={() => setAcao(acao === 'ajuste' ? null : 'ajuste')}
+                >
+                  <SlidersHorizontal aria-hidden />
+                  Ajuste
+                </Button>
+              )}
+            </div>
           </div>
         )}
         <Numero rotulo="Produção de hoje" valor={litrosBR(porDia.get(hoje) ?? 0)} />
         <Numero
           rotulo="Estimado para hoje"
-          valor={dias.includes(new Date().getDay()) ? litrosBR(estimadoHoje) : 'Sem ordenha hoje'}
+          valor={ordenhaHoje ? litrosBR(estimadoHoje) : 'Sem ordenha hoje'}
         />
       </div>
 
-      <Painel icone={CirclePlus} tom="info" titulo="Lançar">
-        {acao ? (
+      {tanque && acao && (
+        <div className="mt-3">
           <FormLeite
             acao={acao}
             montante={montante}
@@ -124,36 +164,26 @@ export function Leite() {
               recarregar()
             }}
           />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button className="h-11" onClick={() => setAcao('producao')}>
-              <Plus aria-hidden />
-              Lançar produção
-            </Button>
-            {tanque && (
-              <Button
-                variant="outline"
-                className="h-11"
-                onClick={() => setAcao('zerar')}
-                disabled={montante <= 0}
-              >
-                <PackageCheck aria-hidden />
-                Zerar montante
-              </Button>
-            )}
-            {/* Ajuste mexe no montante do tanque: só em fazenda com tanque. */}
-            {ehAdmin && tanque && (
-              <Button variant="outline" className="h-11" onClick={() => setAcao('ajuste')}>
-                <SlidersHorizontal aria-hidden />
-                Ajuste
-              </Button>
-            )}
-          </div>
-        )}
+        </div>
+      )}
+
+      <Painel icone={Droplets} tom="info" titulo="Lançar produção">
+        <FormProducao
+          estimado={ordenhaHoje ? estimadoHoje : 0}
+          aoSalvar={async (n) => {
+            await lancar(fazendaId, n)
+            recarregar()
+          }}
+        />
       </Painel>
 
       <Painel icone={ChartColumn} tom="info" titulo="Histórico da produção">
-        <GraficoLeite dias={historico} periodo={periodo} mudarPeriodo={setPeriodo} />
+        <GraficoLeite
+          dias={historico}
+          periodo={periodo}
+          mudarPeriodo={setPeriodo}
+          carregando={carregandoGrafico}
+        />
         {ehAdmin && (
           <p className="text-muted-foreground mt-2 text-xs">
             Dias de ordenha e médias: em{' '}
@@ -265,13 +295,11 @@ function FormLeite({
     acao === 'zerar' ? montante.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '',
   )
   const [aumentar, setAumentar] = useState(true)
-  const [data, setData] = useState(hojeISO())
   const [obs, setObs] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  const titulo =
-    acao === 'producao' ? 'Lançar produção' : acao === 'zerar' ? 'Zerar montante' : 'Ajuste do leite'
+  const titulo = acao === 'zerar' ? 'Zerar montante' : 'Ajuste do leite'
   const tipo: TipoLeite = acao === 'zerar' ? motivo : acao
   const podeEnviar = litros.trim() !== '' && (acao !== 'ajuste' || obs.trim() !== '')
 
@@ -284,7 +312,7 @@ function FormLeite({
         setErro(null)
         setEnviando(true)
         try {
-          await aoSalvar({ tipo, litros, aumentar, data: acao === 'producao' ? data : undefined, obs })
+          await aoSalvar({ tipo, litros, aumentar, obs })
         } catch (e) {
           setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
           setEnviando(false)
@@ -323,28 +351,15 @@ function FormLeite({
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo id="leite-litros" rotulo={acao === 'producao' ? 'Total retirado (litros)' : 'Litros'}>
-          <Input
-            id="leite-litros"
-            inputMode="decimal"
-            autoFocus
-            value={litros}
-            onChange={(e) => setLitros(e.target.value)}
-          />
-        </Campo>
-        {acao === 'producao' && (
-          <Campo id="leite-data" rotulo="Dia da ordenha">
-            <Input
-              id="leite-data"
-              type="date"
-              max={hojeISO()}
-              value={data}
-              onChange={(e) => setData(e.target.value)}
-            />
-          </Campo>
-        )}
-      </div>
+      <Campo id="leite-litros" rotulo="Litros">
+        <Input
+          id="leite-litros"
+          inputMode="decimal"
+          autoFocus
+          value={litros}
+          onChange={(e) => setLitros(e.target.value)}
+        />
+      </Campo>
       {acao === 'zerar' && (
         <p className="text-muted-foreground text-sm">
           Já vem com o montante atual ({litrosBR(montante)}). Mude se saiu uma quantidade diferente.
@@ -478,6 +493,125 @@ function FormCorrecao({
           Cancelar
         </Button>
       </div>
+    </form>
+  )
+}
+
+/**
+ * Lançar a produção do dia: sempre aberto, um campo grande para os litros e o
+ * dia já em hoje. Depois de salvar, confirma e limpa para o próximo.
+ */
+function FormProducao({
+  estimado,
+  aoSalvar,
+}: {
+  estimado: number
+  aoSalvar: (n: NovoLancamento) => Promise<void>
+}) {
+  const [litros, setLitros] = useState('')
+  const [data, setData] = useState(hojeISO())
+  const [obs, setObs] = useState('')
+  const [comObs, setComObs] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [feito, setFeito] = useState<string | null>(null)
+  const ehHoje = data === hojeISO()
+
+  return (
+    <form
+      aria-label="Lançar produção"
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setErro(null)
+        setFeito(null)
+        setEnviando(true)
+        try {
+          await aoSalvar({ tipo: 'producao', litros, aumentar: true, data, obs })
+          setFeito(`Produção de ${litros.trim()} L lançada ${ehHoje ? 'hoje' : `em ${dataBR(data)}`}.`)
+          setLitros('')
+          setObs('')
+          setComObs(false)
+          setData(hojeISO())
+        } catch (e) {
+          setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+        } finally {
+          setEnviando(false)
+        }
+      }}
+    >
+      <div className="grid grid-cols-[1fr_auto] gap-3">
+        <Campo id="leite-producao" rotulo="Total retirado (litros)">
+          <div className="relative">
+            <Input
+              id="leite-producao"
+              inputMode="decimal"
+              placeholder="0"
+              className="h-14 pr-10 text-2xl font-bold tabular-nums"
+              value={litros}
+              onChange={(e) => {
+                setLitros(e.target.value)
+                setFeito(null)
+              }}
+            />
+            <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-medium">
+              L
+            </span>
+          </div>
+        </Campo>
+        <Campo id="leite-data" rotulo="Dia">
+          <Input
+            id="leite-data"
+            type="date"
+            className="h-14 w-40"
+            max={hojeISO()}
+            value={data}
+            onChange={(e) => setData(e.target.value || hojeISO())}
+          />
+        </Campo>
+      </div>
+      {estimado > 0 && (
+        <p className="text-muted-foreground -mt-1 text-xs">Estimado para hoje: {litrosBR(estimado)}</p>
+      )}
+
+      {comObs ? (
+        <Campo id="leite-producao-obs" rotulo="Observação">
+          <Input
+            id="leite-producao-obs"
+            maxLength={500}
+            autoFocus
+            value={obs}
+            onChange={(e) => setObs(e.target.value)}
+          />
+        </Campo>
+      ) : (
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm font-medium"
+          onClick={() => setComObs(true)}
+        >
+          <Plus className="size-4" aria-hidden />
+          Observação
+        </button>
+      )}
+
+      {erro && (
+        <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">
+          {erro}
+        </p>
+      )}
+      {feito && (
+        <p
+          role="status"
+          className="bg-sucesso-suave text-sucesso flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium"
+        >
+          <Check className="size-4" aria-hidden />
+          {feito}
+        </p>
+      )}
+      <Button type="submit" className="h-12 w-full text-base" disabled={enviando || litros.trim() === ''}>
+        {enviando ? 'Salvando…' : ehHoje ? 'Salvar produção de hoje' : `Salvar produção de ${dataBR(data)}`}
+      </Button>
     </form>
   )
 }

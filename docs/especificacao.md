@@ -205,8 +205,11 @@ Qualquer status aberto ─(Admin)─► Cancelada (com motivo)
   Admin informa o valor certo; o sistema cria um lançamento de correção
   ligado à produção, no mesmo dia, com a diferença. O original continua no
   histórico (nada é apagado); a produção do dia e o montante ficam certos.
-- **Histórico da produção:** gráfico de barras dos últimos 7, 30 ou 60 dias
-  (já com as correções), com a estimativa de cada dia, total e média.
+- **Histórico da produção:** gráfico de barras com **data inicial e final**
+  (padrão: hoje e os 6 dias antes; no máximo 6 meses; o fim é no máximo
+  hoje), já com as correções, com a estimativa de cada dia, total e média.
+- **Lançar produção** fica sempre aberto na aba: litros + dia (já em hoje) e
+  salvar. Zerar e Ajuste ficam no cartão do montante (só com tanque).
 
 ## 9. Estoque
 
