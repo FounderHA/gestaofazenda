@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Droplets, Milk, PackageCheck, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Droplets, Milk, PackageCheck, Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { GraficoLeite, type Periodo } from '@/components/leite/GraficoLeite'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Button } from '@/components/ui/button'
@@ -9,8 +10,9 @@ import { Painel } from '@/components/ui/painel'
 import { ChartColumn, CirclePlus, List } from 'lucide-react'
 import { dataHoraBR } from '@/lib/auditoria'
 import {
-  DIAS_SEMANA,
+  corrigirProducao,
   estimativa,
+  historicoDiario,
   hojeISO,
   lancar,
   listarLancamentos,
@@ -19,6 +21,7 @@ import {
   obterDiasOrdenha,
   obterMontante,
   producaoPorDia,
+  valorCorrigido,
   type Lancamento,
   type NovoLancamento,
   type TipoLeite,
@@ -33,6 +36,7 @@ const ICONE: Record<TipoLeite, typeof Milk> = {
   venda: PackageCheck,
   perda: X,
   ajuste: SlidersHorizontal,
+  correcao: Pencil,
 }
 
 export function Leite() {
@@ -48,6 +52,8 @@ export function Leite() {
   const [erro, setErro] = useState(false)
   const [versao, setVersao] = useState(0)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
+  const [periodo, setPeriodo] = useState<Periodo>(7)
+  const [corrigindo, setCorrigindo] = useState<string | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -73,19 +79,10 @@ export function Leite() {
   const porDia = useMemo(() => producaoPorDia(lancamentos ?? []), [lancamentos])
   const hoje = hojeISO()
   const estimadoHoje = Math.round(estimativa(animais, dias))
-  const ultimos7 = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      return {
-        iso: hojeISO(d),
-        data: d,
-        litros: porDia.get(hojeISO(d)) ?? 0,
-        estimado: estimativa(animais, dias, d),
-      }
-    })
-  }, [porDia, animais, dias])
-  const maior = Math.max(1, ...ultimos7.map((d) => Math.max(d.litros, d.estimado)))
+  const historico = useMemo(
+    () => historicoDiario(lancamentos ?? [], animais, dias, periodo),
+    [lancamentos, animais, dias, periodo],
+  )
 
   if (erro) {
     return (
@@ -144,7 +141,8 @@ export function Leite() {
                 Zerar montante
               </Button>
             )}
-            {ehAdmin && (
+            {/* Ajuste mexe no montante do tanque: só em fazenda com tanque. */}
+            {ehAdmin && tanque && (
               <Button variant="outline" className="h-11" onClick={() => setAcao('ajuste')}>
                 <SlidersHorizontal aria-hidden />
                 Ajuste
@@ -154,44 +152,17 @@ export function Leite() {
         )}
       </Painel>
 
-      <Painel icone={ChartColumn} tom="info" titulo="Últimos 7 dias">
-        <ul className="space-y-2">
-          {ultimos7.map((d) => (
-            <li key={d.iso} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
-              <span className="text-muted-foreground tabular-nums">
-                {DIAS_SEMANA[d.data.getDay()]} {d.iso.slice(8)}/{d.iso.slice(5, 7)}
-              </span>
-              <span className="bg-muted relative h-6 overflow-hidden rounded-md" aria-hidden>
-                {d.estimado > 0 && (
-                  <span
-                    className="border-foreground/40 absolute inset-y-0 border-r-2 border-dashed"
-                    style={{ width: `${(d.estimado / maior) * 100}%` }}
-                  />
-                )}
-                <span
-                  className="bg-info absolute inset-y-0 left-0 rounded-md"
-                  style={{ width: `${(d.litros / maior) * 100}%` }}
-                />
-              </span>
-              <span className="w-20 text-right font-semibold tabular-nums">
-                {d.litros ? litrosBR(d.litros) : '—'}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-muted-foreground mt-2 text-xs">
-          Barra = produção lançada; linha tracejada = estimativa (média dos animais nos dias de ordenha).
-          {ehAdmin && (
-            <>
-              {' '}
-              Dias de ordenha e médias: em{' '}
-              <Link to="/configuracoes" className="underline">
-                Configurações
-              </Link>{' '}
-              e na ficha de cada animal.
-            </>
-          )}
-        </p>
+      <Painel icone={ChartColumn} tom="info" titulo="Histórico da produção">
+        <GraficoLeite dias={historico} periodo={periodo} mudarPeriodo={setPeriodo} />
+        {ehAdmin && (
+          <p className="text-muted-foreground mt-2 text-xs">
+            Dias de ordenha e médias: em{' '}
+            <Link to="/configuracoes" className="underline">
+              Configurações
+            </Link>{' '}
+            e na ficha de cada animal. Lançou um valor errado? Use "Corrigir" no lançamento, abaixo.
+          </p>
+        )}
       </Painel>
 
       <Painel icone={List} titulo="Lançamentos (60 dias)" total={lancamentos.length}>
@@ -201,6 +172,8 @@ export function Leite() {
           <ol className="space-y-2">
             {lancamentos.map((l) => {
               const Icone = ICONE[l.tipo]
+              const atual = l.tipo === 'producao' ? valorCorrigido(lancamentos, l) : l.litros
+              const corrigida = l.tipo === 'producao' && atual !== l.litros
               return (
                 <li key={l.id} className="bg-card flex gap-3 rounded-xl border p-3">
                   <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-full">
@@ -218,15 +191,44 @@ export function Leite() {
                           l.litros < 0 ? 'text-alerta' : 'text-sucesso',
                         )}
                       >
-                        {l.litros > 0 ? '+' : ''}
-                        {litrosBR(l.litros)}
+                        {corrigida && (
+                          <span className="text-muted-foreground mr-1.5 font-normal line-through">
+                            {litrosBR(l.litros)}
+                          </span>
+                        )}
+                        {l.litros > 0 && !corrigida ? '+' : ''}
+                        {litrosBR(corrigida ? atual : l.litros)}
                       </p>
                     </div>
                     {l.obs && <p className="mt-0.5 text-sm whitespace-pre-line">{l.obs}</p>}
                     <p className="text-muted-foreground mt-1 text-xs">
                       {dataHoraBR(l.em)}
                       {l.autor && ` · por ${l.autor}`}
+                      {corrigida && ' · corrigida'}
                     </p>
+                    {ehAdmin && l.tipo === 'producao' && corrigindo !== l.id && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        aria-label={`Corrigir produção de ${dataBR(l.data)}`}
+                        onClick={() => setCorrigindo(l.id)}
+                      >
+                        <Pencil aria-hidden />
+                        Corrigir
+                      </Button>
+                    )}
+                    {corrigindo === l.id && (
+                      <FormCorrecao
+                        atual={atual}
+                        aoFechar={() => setCorrigindo(null)}
+                        aoSalvar={async (certo) => {
+                          await corrigirProducao(fazendaId, l, atual, certo)
+                          setCorrigindo(null)
+                          recarregar()
+                        }}
+                      />
+                    )}
                   </div>
                 </li>
               )
@@ -418,5 +420,64 @@ function Campo({ id, rotulo, children }: { id: string; rotulo: string; children:
       </label>
       {children}
     </div>
+  )
+}
+
+/** Corrigir uma produção lançada errada: informa o valor certo. */
+function FormCorrecao({
+  atual,
+  aoFechar,
+  aoSalvar,
+}: {
+  atual: number
+  aoFechar: () => void
+  aoSalvar: (certo: string) => Promise<void>
+}) {
+  const [certo, setCerto] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  return (
+    <form
+      aria-label="Corrigir produção"
+      className="bg-muted/50 mt-3 space-y-3 rounded-lg p-3"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setErro(null)
+        setEnviando(true)
+        try {
+          await aoSalvar(certo)
+        } catch (e) {
+          setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+          setEnviando(false)
+        }
+      }}
+    >
+      <Campo id="leite-certo" rotulo={`Valor certo (está ${litrosBR(atual)})`}>
+        <Input
+          id="leite-certo"
+          inputMode="decimal"
+          autoFocus
+          placeholder="Ex.: 100"
+          value={certo}
+          onChange={(e) => setCerto(e.target.value)}
+        />
+      </Campo>
+      <p className="text-muted-foreground text-xs">
+        O lançamento original fica no histórico; a correção acerta a produção do dia e o montante.
+      </p>
+      {erro && (
+        <p role="alert" className="bg-alerta-suave text-alerta rounded-md px-3 py-2 text-sm font-medium">
+          {erro}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={enviando || certo.trim() === ''}>
+          {enviando ? 'Salvando…' : 'Salvar correção'}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={aoFechar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
   )
 }

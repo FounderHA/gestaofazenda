@@ -660,6 +660,7 @@ export type Database = {
       }
       milk_entries: {
         Row: {
+          corrects_id: string | null
           created_at: string
           created_by: string | null
           farm_id: string
@@ -673,6 +674,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          corrects_id?: string | null
           created_at?: string
           created_by?: string | null
           farm_id: string
@@ -685,6 +687,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          corrects_id?: string | null
           created_at?: string
           created_by?: string | null
           farm_id?: string
@@ -697,6 +700,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'milk_entries_corrects_id_fkey'
+            columns: ['corrects_id']
+            isOneToOne: false
+            referencedRelation: 'milk_entries'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'milk_entries_farm_id_fkey'
             columns: ['farm_id']
