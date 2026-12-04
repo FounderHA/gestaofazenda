@@ -29,6 +29,8 @@ beforeEach(() => {
       status: 'ativo',
       repasse: true,
       obs: null,
+      inseminador: null,
+      touro: null,
       passos: [
         {
           id: 'p0',

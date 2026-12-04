@@ -42,6 +42,10 @@ export interface VacaLote {
   semenId: string | null
   saiuEm: string | null
   motivo: string | null
+  /** Inseminada na IATF do lote. */
+  inseminada: boolean
+  /** Ficou com o touro no repasse. */
+  comTouro: boolean
 }
 
 export interface Lote {
@@ -52,6 +56,8 @@ export interface Lote {
   status: StatusLote
   repasse: boolean
   obs: string | null
+  inseminador: string | null
+  touro: { id: string; codigo: string; nome: string | null } | null
   passos: PassoLote[]
   vacas: VacaLote[]
 }
@@ -132,6 +138,8 @@ type LinhaLote = {
   status: string
   bull_exposure: boolean
   notes: string | null
+  inseminator: string | null
+  bull: { id: string; code: string; name: string | null } | null
   repro_batch_steps: {
     id: string
     day: number
@@ -151,6 +159,8 @@ type LinhaLote = {
     semen_id: string | null
     removed_on: string | null
     removed_reason: string | null
+    ai_event_id: string | null
+    with_bull: boolean
     animals: {
       code: string
       name: string | null
@@ -161,7 +171,7 @@ type LinhaLote = {
 }
 
 const CAMPOS_LOTE =
-  'id, name, protocol_name, start_date, status, bull_exposure, notes, repro_batch_steps(id, day, name, kind, due_on, done_on, done_by, repro_batch_step_products(dose_per_animal, stock_items(id, name, units(abbreviation)))), repro_batch_animals(id, animal_id, semen_id, removed_on, removed_reason, animals(code, name, marking_number, repro_status))'
+  'id, name, protocol_name, start_date, status, bull_exposure, notes, inseminator, bull:animals!repro_batches_bull_id_fkey(id, code, name), repro_batch_steps(id, day, name, kind, due_on, done_on, done_by, repro_batch_step_products(dose_per_animal, stock_items(id, name, units(abbreviation)))), repro_batch_animals(id, animal_id, semen_id, removed_on, removed_reason, ai_event_id, with_bull, animals!repro_batch_animals_animal_id_fkey(code, name, marking_number, repro_status))'
 
 function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
   return {
@@ -172,6 +182,8 @@ function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
     status: l.status as StatusLote,
     repasse: l.bull_exposure,
     obs: l.notes,
+    inseminador: l.inseminator,
+    touro: l.bull ? { id: l.bull.id, codigo: l.bull.code, nome: l.bull.name } : null,
     passos: l.repro_batch_steps
       .map((s) => ({
         id: s.id,
@@ -200,6 +212,8 @@ function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
         semenId: v.semen_id,
         saiuEm: v.removed_on,
         motivo: v.removed_reason,
+        inseminada: Boolean(v.ai_event_id),
+        comTouro: v.with_bull,
       }))
       .sort(
         (a, b) => Number(Boolean(a.saiuEm)) - Number(Boolean(b.saiuEm)) || a.codigo.localeCompare(b.codigo),
@@ -400,3 +414,43 @@ export const NOMES_MES = [
   'Novembro',
   'Dezembro',
 ]
+
+// --------------------------------------------------------- IATF e repasse
+
+export interface DadosIatf {
+  data: string
+  inseminador: string
+  vacas: { id: string; inseminada: boolean; semenId: string }[]
+}
+
+/** Lança a IATF: inseminação de cada vaca marcada; as não marcadas saem do lote. */
+export async function lancarIatf(passoId: string, d: DadosIatf) {
+  if (!d.data) throw new Error('Informe a data da IATF.')
+  const semSemen = d.vacas.filter((v) => v.inseminada && !v.semenId).length
+  if (semSemen)
+    throw new Error(
+      semSemen === 1 ? 'Falta escolher o sêmen de 1 vaca.' : `Falta escolher o sêmen de ${semSemen} vacas.`,
+    )
+  if (!d.vacas.some((v) => v.inseminada)) throw new Error('Marque pelo menos uma vaca inseminada.')
+  const { error } = await supabase.rpc('register_repro_batch_ai', {
+    p_step: passoId,
+    p_date: d.data,
+    p_data: {
+      inseminator: d.inseminador.trim() || null,
+      animals: d.vacas.map((v) => ({ id: v.id, inseminated: v.inseminada, semen_id: v.semenId || null })),
+    },
+  })
+  if (error) throw erroDoBanco(error)
+}
+
+/** Lança o repasse: touro do Rebanho e as vacas que ficam com ele. */
+export async function lancarRepasse(passoId: string, data: string, touroId: string, vacas: string[]) {
+  if (!touroId) throw new Error('Escolha o touro.')
+  if (vacas.length === 0) throw new Error('Escolha as vacas que ficam com o touro.')
+  const { error } = await supabase.rpc('start_repro_batch_bull', {
+    p_step: passoId,
+    p_date: data,
+    p_data: { bull_id: touroId, animals: vacas },
+  })
+  if (error) throw erroDoBanco(error)
+}

@@ -16,6 +16,8 @@ import {
   diaSemana,
   hojeISO,
   incluirNoLote,
+  lancarIatf,
+  lancarRepasse,
   marcarPassoFeito,
   obterLote,
   podeEntrar,
@@ -24,20 +26,24 @@ import {
   trocarSemen,
   vacasEmLotesAtivos,
   vacasNoLote,
+  type DadosIatf,
   type Lote,
   type PassoLote,
   type VacaLote,
 } from '@/lib/lotes'
 import { dataBR, listarAnimais, NOME_ESTADO, rotuloAnimal, type Animal } from '@/lib/rebanho'
-import { rotuloDia } from '@/lib/reproducao'
+import { listarInseminadores, rotuloDia, type Inseminador } from '@/lib/reproducao'
 import { cn } from '@/lib/utils'
 
 const TOM_ESTADO = { prenha: 'sucesso', inseminada: 'atencao', vazia: 'alerta' } as const
 const NOME_STATUS = { ativo: 'Em andamento', encerrado: 'Encerrado', cancelado: 'Cancelado' } as const
 const PROXIMAS: Record<string, string> = {
-  iatf: 'O lançamento da IATF chega na próxima atualização.',
-  repasse: 'O lançamento do repasse chega na próxima atualização.',
-  diagnostico: 'O lançamento do diagnóstico chega numa próxima atualização.',
+  diagnostico: 'O lançamento do diagnóstico chega na próxima atualização.',
+}
+const BOTAO: Record<string, string> = {
+  passo: 'Marcar como feito',
+  iatf: 'Lançar IATF',
+  repasse: 'Lançar repasse',
 }
 
 /** Tela do lote (/reproducao/lotes/:id): agenda, passos feitos e vacas. */
@@ -49,6 +55,7 @@ export function DetalheLote() {
   const [lote, setLote] = useState<Lote | null | undefined>(undefined)
   const [semens, setSemens] = useState<Semen[]>([])
   const [fazendo, setFazendo] = useState<PassoLote | null>(null)
+  const [lancando, setLancando] = useState<PassoLote | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState(false)
 
@@ -113,8 +120,21 @@ export function DetalheLote() {
             key={p.id}
             passo={p}
             vacas={noLote.length}
-            podeMarcar={ativo && p.tipo === 'passo' && noLote.length > 0}
-            aoMarcar={() => setFazendo(p)}
+            podeMarcar={
+              ativo &&
+              noLote.length > 0 &&
+              (p.tipo === 'passo' || p.tipo === 'iatf' || (p.tipo === 'repasse' && iatfFeita))
+            }
+            detalhe={
+              p.tipo === 'iatf' && p.feitoEm && lote.inseminador
+                ? `Inseminador: ${lote.inseminador}`
+                : p.tipo === 'repasse' && p.feitoEm && lote.touro
+                  ? `Touro: ${formatarCodigo(lote.touro.codigo)}${lote.touro.nome ? ` — ${lote.touro.nome}` : ''} · ${noLote.filter((v) => v.comTouro).length} vacas`
+                  : p.tipo === 'repasse' && !p.feitoEm && !iatfFeita
+                    ? 'Lance a IATF antes do repasse.'
+                    : null
+            }
+            aoMarcar={() => (p.tipo === 'passo' ? setFazendo(p) : setLancando(p))}
           />
         ))}
       </ol>
@@ -172,6 +192,33 @@ export function DetalheLote() {
         </div>
       )}
 
+      {lancando?.tipo === 'iatf' && (
+        <JanelaIatf
+          passo={lancando}
+          vacas={noLote}
+          semens={semens}
+          fazendaId={fazendaId}
+          fechar={() => setLancando(null)}
+          confirmar={async (d) => {
+            await lancarIatf(lancando.id, d)
+            setLancando(null)
+            carregar()
+          }}
+        />
+      )}
+      {lancando?.tipo === 'repasse' && (
+        <JanelaRepasse
+          passo={lancando}
+          vacas={noLote}
+          fazendaId={fazendaId}
+          fechar={() => setLancando(null)}
+          confirmar={async (data, touroId, ids) => {
+            await lancarRepasse(lancando.id, data, touroId, ids)
+            setLancando(null)
+            carregar()
+          }}
+        />
+      )}
       {fazendo && (
         <JanelaFeito
           passo={fazendo}
@@ -192,11 +239,13 @@ function ItemAgenda({
   passo: p,
   vacas,
   podeMarcar,
+  detalhe,
   aoMarcar,
 }: {
   passo: PassoLote
   vacas: number
   podeMarcar: boolean
+  detalhe: string | null
   aoMarcar: () => void
 }) {
   const situacao = situacaoPasso(p)
@@ -250,6 +299,7 @@ function ItemAgenda({
           ) : (
             PROXIMAS[p.tipo] && <p className="text-muted-foreground mt-1 text-xs">{PROXIMAS[p.tipo]}</p>
           )}
+          {detalhe && <p className="text-muted-foreground mt-0.5 text-sm">{detalhe}</p>}
         </div>
       </div>
       {podeMarcar && !p.feitoEm && (
@@ -259,7 +309,7 @@ function ItemAgenda({
           onClick={aoMarcar}
         >
           <Check aria-hidden />
-          Marcar como feito
+          {BOTAO[p.tipo]}
         </Button>
       )}
     </li>
@@ -297,6 +347,7 @@ function ItemVaca({
         <span className={cn('min-w-0 flex-1 truncate font-medium', v.saiuEm && 'line-through')}>
           {rotulo}
         </span>
+        {v.comTouro && !v.saiuEm && <Pilula tom="info">Com o touro</Pilula>}
         {v.estado && !v.saiuEm && <Pilula tom={TOM_ESTADO[v.estado]}>{NOME_ESTADO[v.estado]}</Pilula>}
         {podeMexer && !v.saiuEm && !tirando && (
           <Button
@@ -332,6 +383,7 @@ function ItemVaca({
         </Select>
       ) : (
         <p className="text-muted-foreground mt-1 text-sm">
+          {v.inseminada ? 'Inseminada na IATF · ' : ''}
           Sêmen: {semen ? `${semen.codigo} — ${semen.touro}` : 'não escolhido'}
         </p>
       )}
@@ -551,5 +603,345 @@ function Campo({ id, rotulo, children }: { id: string; rotulo: string; children:
       </label>
       {children}
     </div>
+  )
+}
+
+/** Moldura dos pop-ups grandes (IATF e repasse): rola por dentro no celular. */
+function Janela({
+  titulo,
+  subtitulo,
+  fechar,
+  children,
+}: {
+  titulo: string
+  subtitulo: string
+  fechar: () => void
+  children: ReactNode
+}) {
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [fechar])
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-2 sm:items-center sm:p-4"
+      onClick={fechar}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+        className="bg-card flex max-h-[92dvh] w-full max-w-lg flex-col rounded-2xl border shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b p-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold">{titulo}</h2>
+            <p className="text-muted-foreground text-sm">{subtitulo}</p>
+          </div>
+          <Button size="icon" variant="ghost" aria-label="Fechar" onClick={fechar}>
+            <X aria-hidden />
+          </Button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** Lançar a IATF: data, inseminador e, para cada vaca, se foi inseminada e com qual sêmen. */
+function JanelaIatf({
+  passo,
+  vacas,
+  semens,
+  fazendaId,
+  fechar,
+  confirmar,
+}: {
+  passo: PassoLote
+  vacas: VacaLote[]
+  semens: Semen[]
+  fazendaId: string
+  fechar: () => void
+  confirmar: (d: DadosIatf) => Promise<void>
+}) {
+  const hoje = hojeISO()
+  const [data, setData] = useState(passo.data <= hoje ? passo.data : hoje)
+  const [inseminadores, setInseminadores] = useState<Inseminador[] | null>(null)
+  const [inseminador, setInseminador] = useState('')
+  const [linhas, setLinhas] = useState(() =>
+    vacas.map((v) => ({ id: v.id, inseminada: true, semenId: v.semenId ?? '' })),
+  )
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    listarInseminadores(fazendaId)
+      .then(setInseminadores)
+      .catch(() => setInseminadores([]))
+  }, [fazendaId])
+
+  const marcadas = linhas.filter((l) => l.inseminada)
+  const mudar = (id: string, p: Partial<(typeof linhas)[number]>) =>
+    setLinhas((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)))
+
+  async function enviar() {
+    setErro(null)
+    setEnviando(true)
+    try {
+      await confirmar({ data, inseminador, vacas: linhas })
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Janela titulo="Lançar IATF" subtitulo={passo.nome} fechar={fechar}>
+      <div className="space-y-4 overflow-y-auto p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo id="iatf-data" rotulo="Data da IATF">
+            <Input id="iatf-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          </Campo>
+          <Campo id="iatf-inseminador" rotulo="Inseminador">
+            <Select
+              id="iatf-inseminador"
+              value={inseminador}
+              onChange={(e) => setInseminador(e.target.value)}
+            >
+              <option value="">{inseminadores === null ? 'Carregando…' : 'Não informado'}</option>
+              {inseminadores?.map((i) => (
+                <option key={i.id} value={i.nome}>
+                  {i.nome}
+                </option>
+              ))}
+            </Select>
+          </Campo>
+        </div>
+        <Campo id="iatf-semen-todas" rotulo="Preencher todas com o sêmen">
+          <Select
+            id="iatf-semen-todas"
+            defaultValue=""
+            onChange={(e) => {
+              const s = e.target.value
+              if (s) setLinhas((ls) => ls.map((l) => ({ ...l, semenId: s })))
+            }}
+          >
+            <option value="">Escolha para trocar todas…</option>
+            {semens
+              .filter((s) => s.saldo > 0)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.codigo} — {s.touro} ({s.saldo} {s.saldo === 1 ? 'dose' : 'doses'})
+                </option>
+              ))}
+          </Select>
+        </Campo>
+
+        <div>
+          <p className="text-sm font-medium">
+            Vacas ({marcadas.length} de {linhas.length} inseminadas)
+          </p>
+          <p className="text-muted-foreground text-xs">
+            Desmarque a vaca que não foi inseminada: ela sai do lote.
+          </p>
+          <ul className="mt-2 divide-y rounded-xl border">
+            {vacas.map((v) => {
+              const l = linhas.find((x) => x.id === v.id)!
+              const rotulo = rotuloAnimal(v)
+              return (
+                <li key={v.id} className={cn('px-3 py-2.5', !l.inseminada && 'opacity-60')}>
+                  <label className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="accent-marca size-5 shrink-0"
+                      checked={l.inseminada}
+                      onChange={(e) => mudar(v.id, { inseminada: e.target.checked })}
+                    />
+                    <span className="bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-sm font-bold">
+                      {formatarCodigo(v.codigo)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{rotulo}</span>
+                  </label>
+                  {l.inseminada && (
+                    <Select
+                      aria-label={`Sêmen de ${rotulo}`}
+                      className={cn('mt-2', !l.semenId && 'border-alerta')}
+                      value={l.semenId}
+                      onChange={(e) => mudar(v.id, { semenId: e.target.value })}
+                    >
+                      <option value="">Escolha o sêmen…</option>
+                      {semens
+                        .filter((s) => s.saldo > 0 || s.id === l.semenId)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.codigo} — {s.touro}
+                          </option>
+                        ))}
+                    </Select>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+
+        {passo.produtos.length > 0 && (
+          <p className="text-muted-foreground text-sm">
+            Sai do estoque:{' '}
+            {passo.produtos
+              .map((x) => `${x.nome} ${quantidadeBR(x.dose * marcadas.length)} ${x.sigla}`)
+              .join(' · ')}
+          </p>
+        )}
+        <p className="text-muted-foreground text-sm">
+          Cada vaca marcada recebe a inseminação no histórico (previsão de parto em 283 dias) e desconta 1
+          dose do sêmen.
+        </p>
+      </div>
+      <div className="border-t p-4">
+        {erro && (
+          <p
+            role="alert"
+            className="bg-alerta-suave text-alerta mb-3 rounded-md px-3 py-2 text-sm font-medium"
+          >
+            {erro}
+          </p>
+        )}
+        <Button
+          className="w-full"
+          size="lg"
+          disabled={enviando || !data || marcadas.length === 0}
+          onClick={enviar}
+        >
+          <Check aria-hidden />
+          {enviando
+            ? 'Salvando…'
+            : `Lançar IATF (${marcadas.length} ${marcadas.length === 1 ? 'vaca' : 'vacas'})`}
+        </Button>
+      </div>
+    </Janela>
+  )
+}
+
+/** Lançar o repasse: touro do Rebanho e as vacas que ficam com ele. */
+function JanelaRepasse({
+  passo,
+  vacas,
+  fazendaId,
+  fechar,
+  confirmar,
+}: {
+  passo: PassoLote
+  vacas: VacaLote[]
+  fazendaId: string
+  fechar: () => void
+  confirmar: (data: string, touroId: string, vacas: string[]) => Promise<void>
+}) {
+  const hoje = hojeISO()
+  const [data, setData] = useState(passo.data <= hoje ? passo.data : hoje)
+  const [touros, setTouros] = useState<Animal[] | null>(null)
+  const [touroId, setTouroId] = useState('')
+  const [escolhidas, setEscolhidas] = useState(() => new Set(vacas.map((v) => v.id)))
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    listarAnimais(fazendaId)
+      .then((a) => setTouros(a.filter((x) => x.sexo === 'macho' && x.situacao === 'na_fazenda')))
+      .catch(() => setTouros([]))
+  }, [fazendaId])
+
+  async function enviar() {
+    setErro(null)
+    setEnviando(true)
+    try {
+      await confirmar(data, touroId, [...escolhidas])
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Janela titulo="Lançar repasse" subtitulo="Touro junto das vacas inseminadas" fechar={fechar}>
+      <div className="space-y-4 overflow-y-auto p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo id="rep-data" rotulo="Data em que o touro entrou">
+            <Input id="rep-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          </Campo>
+          <Campo id="rep-touro" rotulo="Touro">
+            <Select id="rep-touro" value={touroId} onChange={(e) => setTouroId(e.target.value)}>
+              <option value="">{touros === null ? 'Carregando…' : 'Escolha o touro'}</option>
+              {touros?.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {formatarCodigo(t.codigo)} — {rotuloAnimal(t)}
+                </option>
+              ))}
+            </Select>
+          </Campo>
+        </div>
+        {touros !== null && touros.length === 0 && (
+          <p className="bg-atencao-suave text-atencao rounded-md px-3 py-2 text-sm font-medium">
+            Nenhum macho na fazenda cadastrado no Rebanho.
+          </p>
+        )}
+        <div>
+          <p className="text-sm font-medium">
+            Vacas com o touro ({escolhidas.size} de {vacas.length})
+          </p>
+          <ul className="mt-2 divide-y rounded-xl border">
+            {vacas.map((v) => (
+              <li key={v.id} className="px-3 py-2.5">
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="accent-marca size-5 shrink-0"
+                    checked={escolhidas.has(v.id)}
+                    onChange={(e) =>
+                      setEscolhidas((s) => {
+                        const n = new Set(s)
+                        if (e.target.checked) n.add(v.id)
+                        else n.delete(v.id)
+                        return n
+                      })
+                    }
+                  />
+                  <span className="bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-sm font-bold">
+                    {formatarCodigo(v.codigo)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{rotuloAnimal(v)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-muted-foreground text-sm">
+          O diagnóstico (e a retirada do touro) já está na agenda do lote.
+        </p>
+      </div>
+      <div className="border-t p-4">
+        {erro && (
+          <p
+            role="alert"
+            className="bg-alerta-suave text-alerta mb-3 rounded-md px-3 py-2 text-sm font-medium"
+          >
+            {erro}
+          </p>
+        )}
+        <Button
+          className="w-full"
+          size="lg"
+          disabled={enviando || !data || !touroId || escolhidas.size === 0}
+          onClick={enviar}
+        >
+          <Check aria-hidden />
+          {enviando ? 'Salvando…' : 'Lançar repasse'}
+        </Button>
+      </div>
+    </Janela>
   )
 }

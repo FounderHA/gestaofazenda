@@ -47,6 +47,7 @@ ou painel do Supabase).
 | Reprodução: modelos de protocolo de IATF                                |    ✅    |      ✅       | 👁️ consulta |
 | Reprodução: criar/cancelar lote, incluir/tirar vaca, trocar sêmen       |    ✅    |      ✅       | 👁️ consulta |
 | Reprodução: marcar passo do lote como feito (saída no estoque)          |    ✅    |      ✅       |     ✅      |
+| Reprodução: lançar a IATF e o repasse do lote                           |    ✅    |      ✅       |     ✅      |
 | Animais: cadastrar, editar, situação, reprodução, pesagem, medicação    |    ✅    |      ✅       | 👁️ consulta |
 | Estoque: entrada e ajuste                                               |    ✅    |      ✅       |     ❌      |
 | Estoque: saída                                                          |    ✅    |      ✅       |     ✅      |
@@ -265,7 +266,7 @@ Fixo). Construída em 5 partes:
    como feito dá **saída no estoque** (dose por vaca × vacas no lote).
 3. **Calendário no Início** ✅ — dias com passos marcados; tocar no dia mostra o
    que fazer.
-4. **IATF e repasse** — no dia da IATF, confirmar as vacas inseminadas e o
+4. **IATF e repasse** ✅ — no dia da IATF, confirmar as vacas inseminadas e o
    inseminador (registra a inseminação de cada uma, desconta o sêmen); no
    repasse, escolher o touro (macho do Rebanho) e as vacas.
 5. **Diagnóstico e resultados** — diagnóstico único no dia previsto (prenha /
@@ -320,3 +321,19 @@ Lista por fazenda (nome). Usada na IATF e na inseminação avulsa (§6.4).
 - Aviso no topo com os passos atrasados (não feitos e com data passada).
 - Por enquanto só os passos dos protocolos (atividades e partos ficam para
   depois).
+
+### 14.5 IATF e repasse
+
+- **Lançar IATF** (qualquer pessoa da fazenda): data (padrão: a prevista,
+  ou hoje se ainda não chegou), inseminador (lista §14.1) e, para cada vaca
+  do lote, se foi inseminada e o sêmen ("preencher todas com" disponível).
+  - Cada vaca marcada recebe a **inseminação no histórico** (ligada ao lote),
+    fica **Inseminada**, previsão de parto = data + 283 dias e desconta 1
+    dose do sêmen. Erro numa vaca mostra o código dela e nada é gravado.
+  - Vaca desmarcada **sai do lote** ("Não inseminada na IATF").
+  - Produtos do passo da IATF saem do estoque (dose × vacas inseminadas).
+  - IATF em data diferente da prevista: **repasse e diagnóstico andam
+    junto** (continuam contados da IATF real).
+- **Lançar repasse** (depois da IATF): data, **touro** (macho na fazenda do
+  Rebanho) e as vacas que ficam com ele. O diagnóstico (e retirada do touro)
+  já está na agenda.

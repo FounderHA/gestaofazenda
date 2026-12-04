@@ -3,11 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as eventos from '@/lib/eventos'
 import * as lotes from '@/lib/lotes'
+import * as reproducao from '@/lib/reproducao'
 import { renderizarApp, sessaoLogada } from '@/test/sessao-falsa'
 
 vi.mock('@/lib/lotes', async (original) => {
   const real = await original<typeof import('@/lib/lotes')>()
-  return { ...real, obterLote: vi.fn(), marcarPassoFeito: vi.fn() }
+  return { ...real, obterLote: vi.fn(), marcarPassoFeito: vi.fn(), lancarIatf: vi.fn() }
+})
+vi.mock('@/lib/reproducao', async (original) => {
+  const real = await original<typeof import('@/lib/reproducao')>()
+  return { ...real, listarInseminadores: vi.fn() }
 })
 vi.mock('@/lib/eventos', async (original) => {
   const real = await original<typeof import('@/lib/eventos')>()
@@ -24,10 +29,27 @@ const vaca = (id: string, codigo: string, nome: string) => ({
   semenId: null,
   saiuEm: null,
   motivo: null,
+  inseminada: false,
+  comTouro: false,
 })
 
 beforeEach(() => {
-  vi.mocked(eventos.listarSemen).mockResolvedValue([])
+  vi.mocked(reproducao.listarInseminadores).mockResolvedValue([{ id: 'i1', nome: 'João', ativo: true }])
+  vi.mocked(lotes.lancarIatf).mockResolvedValue(undefined)
+  vi.mocked(eventos.listarSemen).mockResolvedValue([
+    {
+      id: 's1',
+      codigo: 'HOL-1',
+      touro: 'Supremo',
+      registro: null,
+      racaId: null,
+      racaNome: null,
+      fornecedor: null,
+      compra: null,
+      compradas: 10,
+      saldo: 10,
+    },
+  ])
   vi.mocked(lotes.marcarPassoFeito).mockResolvedValue(undefined)
   vi.mocked(lotes.obterLote).mockResolvedValue({
     id: 'l1',
@@ -37,6 +59,8 @@ beforeEach(() => {
     status: 'ativo',
     repasse: true,
     obs: null,
+    inseminador: null,
+    touro: null,
     passos: [
       {
         id: 'p0',
@@ -75,5 +99,25 @@ describe('tela do lote', () => {
     expect(within(janela).getByText('4 mL')).toBeInTheDocument()
     await userEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
     expect(lotes.marcarPassoFeito).toHaveBeenCalledWith('p0', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+  })
+
+  it('lança a IATF: desmarca quem não foi inseminada e preenche o sêmen de todas', async () => {
+    const user = userEvent.setup()
+    renderizarApp(sessaoLogada(), '/reproducao/lotes/l1')
+    await user.click(await screen.findByRole('button', { name: 'Lançar IATF' }))
+    const janela = screen.getByRole('dialog', { name: 'Lançar IATF' })
+    await within(janela).findByRole('option', { name: 'João' })
+    await user.selectOptions(within(janela).getByLabelText('Inseminador'), 'João')
+    await user.selectOptions(within(janela).getByLabelText('Preencher todas com o sêmen'), 's1')
+    await user.click(within(janela).getByRole('checkbox', { name: /Estrela/ }))
+    await user.click(within(janela).getByRole('button', { name: 'Lançar IATF (1 vaca)' }))
+    expect(lotes.lancarIatf).toHaveBeenCalledWith('p11', {
+      data: expect.any(String),
+      inseminador: 'João',
+      vacas: [
+        { id: 'v1', inseminada: true, semenId: 's1' },
+        { id: 'v2', inseminada: false, semenId: 's1' },
+      ],
+    })
   })
 })
