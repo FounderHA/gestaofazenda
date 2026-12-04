@@ -1,3 +1,4 @@
+import { formatarCodigo } from '@/lib/codigo-animal'
 import { diasAte } from '@/lib/eventos'
 import type { Animal, EstadoReprodutivo } from '@/lib/rebanho'
 import { agendaDoModelo, type ItemAgenda, type Protocolo } from '@/lib/reproducao'
@@ -13,6 +14,14 @@ import { supabase } from '@/lib/supabase'
 export type StatusLote = 'ativo' | 'encerrado' | 'cancelado'
 export type TipoPasso = ItemAgenda['tipo']
 export type SituacaoPasso = 'feito' | 'hoje' | 'atrasado' | 'futuro'
+/** iatf = prenha da IATF · touro = prenha do touro (repasse) · vazia */
+export type ResultadoDiagnostico = 'iatf' | 'touro' | 'vazia'
+
+export const NOME_RESULTADO: Record<ResultadoDiagnostico, string> = {
+  iatf: 'Prenha da IATF',
+  touro: 'Prenha do touro',
+  vazia: 'Vazia',
+}
 
 export interface ProdutoLote {
   itemId: string
@@ -46,6 +55,8 @@ export interface VacaLote {
   inseminada: boolean
   /** Ficou com o touro no repasse. */
   comTouro: boolean
+  /** Resultado do diagnóstico do lote. */
+  diagnostico: ResultadoDiagnostico | null
 }
 
 export interface Lote {
@@ -161,6 +172,7 @@ type LinhaLote = {
     removed_reason: string | null
     ai_event_id: string | null
     with_bull: boolean
+    diagnosis: string | null
     animals: {
       code: string
       name: string | null
@@ -171,7 +183,7 @@ type LinhaLote = {
 }
 
 const CAMPOS_LOTE =
-  'id, name, protocol_name, start_date, status, bull_exposure, notes, inseminator, bull:animals!repro_batches_bull_id_fkey(id, code, name), repro_batch_steps(id, day, name, kind, due_on, done_on, done_by, repro_batch_step_products(dose_per_animal, stock_items(id, name, units(abbreviation)))), repro_batch_animals(id, animal_id, semen_id, removed_on, removed_reason, ai_event_id, with_bull, animals!repro_batch_animals_animal_id_fkey(code, name, marking_number, repro_status))'
+  'id, name, protocol_name, start_date, status, bull_exposure, notes, inseminator, bull:animals!repro_batches_bull_id_fkey(id, code, name), repro_batch_steps(id, day, name, kind, due_on, done_on, done_by, repro_batch_step_products(dose_per_animal, stock_items(id, name, units(abbreviation)))), repro_batch_animals(id, animal_id, semen_id, removed_on, removed_reason, ai_event_id, with_bull, diagnosis, animals!repro_batch_animals_animal_id_fkey(code, name, marking_number, repro_status))'
 
 function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
   return {
@@ -214,6 +226,7 @@ function paraLote(l: LinhaLote, nomes: Map<string, string>): Lote {
         motivo: v.removed_reason,
         inseminada: Boolean(v.ai_event_id),
         comTouro: v.with_bull,
+        diagnostico: v.diagnosis as ResultadoDiagnostico | null,
       }))
       .sort(
         (a, b) => Number(Boolean(a.saiuEm)) - Number(Boolean(b.saiuEm)) || a.codigo.localeCompare(b.codigo),
@@ -453,4 +466,219 @@ export async function lancarRepasse(passoId: string, data: string, touroId: stri
     p_data: { bull_id: touroId, animals: vacas },
   })
   if (error) throw erroDoBanco(error)
+}
+
+// ------------------------------------------------- Diagnóstico e resultados
+
+/** Lança o diagnóstico do lote (uma resposta por vaca) e encerra o lote. */
+export async function lancarDiagnostico(
+  passoId: string,
+  data: string,
+  vacas: { id: string; resultado: ResultadoDiagnostico | '' }[],
+) {
+  if (!data) throw new Error('Informe a data do diagnóstico.')
+  const faltam = vacas.filter((v) => !v.resultado).length
+  if (faltam)
+    throw new Error(faltam === 1 ? 'Falta o resultado de 1 vaca.' : `Falta o resultado de ${faltam} vacas.`)
+  const { error } = await supabase.rpc('register_repro_batch_diagnosis', {
+    p_step: passoId,
+    p_date: data,
+    p_data: { animals: vacas.map((v) => ({ id: v.id, result: v.resultado })) },
+  })
+  if (error) throw erroDoBanco(error)
+}
+
+export interface Contagem {
+  prenhas: number
+  total: number
+}
+
+/** Porcentagem arredondada (0 quando não há vacas). */
+export const taxa = (c: Contagem) => (c.total ? Math.round((c.prenhas * 100) / c.total) : 0)
+
+/** Resultado de um lote encerrado: prenhas da IATF, do touro e vazias. */
+export function resumoDoLote(vacas: Pick<VacaLote, 'diagnostico' | 'saiuEm'>[]) {
+  const d = vacas.filter((v) => !v.saiuEm && v.diagnostico)
+  const iatf = d.filter((v) => v.diagnostico === 'iatf').length
+  const touro = d.filter((v) => v.diagnostico === 'touro').length
+  return { total: d.length, iatf, touro, vazias: d.length - iatf - touro, prenhas: iatf + touro }
+}
+
+export interface LinhaResultado {
+  loteId: string
+  loteNome: string
+  inicio: string
+  inseminador: string | null
+  semen: { id: string; codigo: string; touro: string } | null
+  /** Touro do repasse do lote. */
+  touro: { id: string; codigo: string; nome: string | null } | null
+  comTouro: boolean
+  resultado: ResultadoDiagnostico
+}
+
+export interface Taxa extends Contagem {
+  chave: string
+  rotulo: string
+}
+
+function agrupar(
+  linhas: LinhaResultado[],
+  chave: (l: LinhaResultado) => [string, string] | null,
+  prenha: (l: LinhaResultado) => boolean,
+): Taxa[] {
+  const m = new Map<string, Taxa>()
+  for (const l of linhas) {
+    const k = chave(l)
+    if (!k) continue
+    const t = m.get(k[0]) ?? { chave: k[0], rotulo: k[1], prenhas: 0, total: 0 }
+    t.total++
+    if (prenha(l)) t.prenhas++
+    m.set(k[0], t)
+  }
+  return [...m.values()].sort((a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo))
+}
+
+/**
+ * Taxas de prenhez dos lotes encerrados (diagnóstico do lote):
+ * - geral e por lote: prenhas (IATF + touro) ÷ vacas diagnosticadas;
+ * - sêmen e inseminador: prenhas da IATF ÷ vacas inseminadas;
+ * - touro: prenhas do touro ÷ vacas que ficaram com ele e não pegaram a IATF.
+ */
+export function calcularTaxas(linhas: LinhaResultado[]) {
+  const prenhaIatf = (l: LinhaResultado) => l.resultado === 'iatf'
+  return {
+    geral: {
+      total: linhas.length,
+      iatf: linhas.filter(prenhaIatf).length,
+      touro: linhas.filter((l) => l.resultado === 'touro').length,
+    },
+    porLote: agrupar(
+      linhas,
+      (l) => [l.loteId, l.loteNome],
+      (l) => l.resultado !== 'vazia',
+    ),
+    porSemen: agrupar(
+      linhas,
+      (l) => (l.semen ? [l.semen.id, `${l.semen.codigo} — ${l.semen.touro}`] : null),
+      prenhaIatf,
+    ),
+    porInseminador: agrupar(
+      linhas,
+      (l) => [l.inseminador ?? '', l.inseminador ?? 'Não informado'],
+      prenhaIatf,
+    ),
+    porTouro: agrupar(
+      linhas,
+      (l) =>
+        l.touro && l.comTouro && l.resultado !== 'iatf'
+          ? [l.touro.id, `${formatarCodigo(l.touro.codigo)}${l.touro.nome ? ` — ${l.touro.nome}` : ''}`]
+          : null,
+      (l) => l.resultado === 'touro',
+    ),
+  }
+}
+
+type LinhaResultadoBanco = {
+  diagnosis: string
+  with_bull: boolean
+  semen: { id: string; code: string; bull_name: string } | null
+  repro_batches: {
+    id: string
+    name: string
+    start_date: string
+    inseminator: string | null
+    bull: { id: string; code: string; name: string | null } | null
+  } | null
+}
+
+/** Uma linha por vaca diagnosticada nos lotes encerrados da fazenda. */
+export async function listarResultados(fazendaId: string): Promise<LinhaResultado[]> {
+  const { data, error } = await supabase
+    .from('repro_batch_animals')
+    .select(
+      'diagnosis, with_bull, semen(id, code, bull_name), repro_batches!inner(id, name, start_date, status, inseminator, bull:animals!repro_batches_bull_id_fkey(id, code, name))',
+    )
+    .eq('farm_id', fazendaId)
+    .eq('repro_batches.status', 'encerrado')
+    .is('removed_on', null)
+    .not('diagnosis', 'is', null)
+  if (error) throw error
+  return (data as unknown as LinhaResultadoBanco[]).map((l) => ({
+    loteId: l.repro_batches?.id ?? '',
+    loteNome: l.repro_batches?.name ?? '',
+    inicio: l.repro_batches?.start_date ?? '',
+    inseminador: l.repro_batches?.inseminator ?? null,
+    semen: l.semen ? { id: l.semen.id, codigo: l.semen.code, touro: l.semen.bull_name } : null,
+    touro: l.repro_batches?.bull
+      ? { id: l.repro_batches.bull.id, codigo: l.repro_batches.bull.code, nome: l.repro_batches.bull.name }
+      : null,
+    comTouro: l.with_bull,
+    resultado: l.diagnosis as ResultadoDiagnostico,
+  }))
+}
+
+// --------------------------------------------------- Protocolos do animal
+
+export interface ProtocoloDoAnimal {
+  loteId: string
+  loteNome: string
+  inicio: string
+  status: StatusLote
+  iatfEm: string | null
+  semen: string | null
+  comTouro: boolean
+  resultado: ResultadoDiagnostico | null
+  diagnosticoEm: string | null
+  saiuEm: string | null
+  motivo: string | null
+  /** Eventos lançados pelo próprio lote (inseminação e diagnóstico). */
+  eventosDoLote: string[]
+}
+
+type LinhaProtocoloAnimal = {
+  removed_on: string | null
+  removed_reason: string | null
+  diagnosis: string | null
+  with_bull: boolean
+  ai_event_id: string | null
+  diagnosis_event_id: string | null
+  semen: { code: string; bull_name: string } | null
+  repro_batches: {
+    id: string
+    name: string
+    start_date: string
+    status: string
+    repro_batch_steps: { kind: string; done_on: string | null }[]
+  } | null
+}
+
+/** Lotes de IATF de que o animal participou, do mais recente para o mais antigo. */
+export async function protocolosDoAnimal(animalId: string): Promise<ProtocoloDoAnimal[]> {
+  const { data, error } = await supabase
+    .from('repro_batch_animals')
+    .select(
+      'removed_on, removed_reason, diagnosis, with_bull, ai_event_id, diagnosis_event_id, semen(code, bull_name), repro_batches!inner(id, name, start_date, status, repro_batch_steps(kind, done_on))',
+    )
+    .eq('animal_id', animalId)
+  if (error) throw error
+  return (data as unknown as LinhaProtocoloAnimal[])
+    .map((l) => {
+      const passo = (k: string) =>
+        l.repro_batches?.repro_batch_steps.find((s) => s.kind === k)?.done_on ?? null
+      return {
+        loteId: l.repro_batches?.id ?? '',
+        loteNome: l.repro_batches?.name ?? '',
+        inicio: l.repro_batches?.start_date ?? '',
+        status: (l.repro_batches?.status ?? 'ativo') as StatusLote,
+        iatfEm: l.ai_event_id ? passo('iatf') : null,
+        semen: l.semen ? `${l.semen.code} — ${l.semen.bull_name}` : null,
+        comTouro: l.with_bull,
+        resultado: l.diagnosis as ResultadoDiagnostico | null,
+        diagnosticoEm: l.diagnosis ? passo('diagnostico') : null,
+        saiuEm: l.removed_on,
+        motivo: l.removed_reason,
+        eventosDoLote: [l.ai_event_id, l.diagnosis_event_id].filter((x): x is string => Boolean(x)),
+      }
+    })
+    .sort((a, b) => b.inicio.localeCompare(a.inicio))
 }

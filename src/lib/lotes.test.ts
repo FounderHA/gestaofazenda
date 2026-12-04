@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   agendaComDatas,
+  calcularTaxas,
+  resumoDoLote,
+  taxa,
+  type LinhaResultado,
   diaSemana,
   dosesPorSemen,
   gradeDoMes,
@@ -130,5 +134,55 @@ describe('gradeDoMes', () => {
   })
   it('fevereiro de ano não bissexto', () => {
     expect(gradeDoMes(2027, 1).flat().filter(Boolean)).toHaveLength(28)
+  })
+})
+
+describe('resultados', () => {
+  const linha = (x: Partial<LinhaResultado>): LinhaResultado => ({
+    loteId: 'l1',
+    loteNome: 'Lote 1',
+    inicio: '2026-12-01',
+    inseminador: 'João',
+    semen: { id: 's1', codigo: 'GIR-1', touro: 'Radar' },
+    touro: { id: 't1', codigo: 'TOURO01', nome: 'Trovão' },
+    comTouro: false,
+    resultado: 'vazia',
+    ...x,
+  })
+
+  it('taxa arredonda e não divide por zero', () => {
+    expect(taxa({ prenhas: 2, total: 3 })).toBe(67)
+    expect(taxa({ prenhas: 0, total: 0 })).toBe(0)
+  })
+
+  it('resumo do lote ignora vacas que saíram', () => {
+    expect(
+      resumoDoLote([
+        { diagnostico: 'iatf', saiuEm: null },
+        { diagnostico: 'touro', saiuEm: null },
+        { diagnostico: 'vazia', saiuEm: null },
+        { diagnostico: null, saiuEm: '2026-12-12' },
+      ]),
+    ).toEqual({ total: 3, iatf: 1, touro: 1, vazias: 1, prenhas: 2 })
+  })
+
+  it('sêmen e inseminador contam só a IATF; touro conta quem ficou com ele e não pegou a IATF', () => {
+    const t = calcularTaxas([
+      linha({ resultado: 'iatf', comTouro: true }),
+      linha({ resultado: 'touro', comTouro: true }),
+      linha({ resultado: 'vazia', comTouro: true }),
+      linha({ resultado: 'iatf', semen: { id: 's2', codigo: 'HOL-1', touro: 'Supremo' }, inseminador: null }),
+    ])
+    expect(t.geral).toEqual({ total: 4, iatf: 2, touro: 1 })
+    expect(t.porLote).toEqual([{ chave: 'l1', rotulo: 'Lote 1', prenhas: 3, total: 4 }])
+    expect(t.porSemen.map((x) => [x.rotulo, x.prenhas, x.total])).toEqual([
+      ['GIR-1 — Radar', 1, 3],
+      ['HOL-1 — Supremo', 1, 1],
+    ])
+    expect(t.porInseminador.map((x) => [x.rotulo, x.prenhas, x.total])).toEqual([
+      ['João', 1, 3],
+      ['Não informado', 1, 1],
+    ])
+    expect(t.porTouro).toEqual([{ chave: 't1', rotulo: 'TOURO0-1 — Trovão', prenhas: 1, total: 2 }])
   })
 })

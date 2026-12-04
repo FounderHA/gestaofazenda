@@ -26,6 +26,8 @@ export interface Evento {
   obs: string | null
   autor: string | null
   criadoEm: string
+  /** Lote de IATF ligado ao evento. */
+  loteId: string | null
 }
 
 type Linha = {
@@ -45,12 +47,13 @@ type Linha = {
   notes: string | null
   created_by: string | null
   created_at: string
+  repro_batch_id: string | null
   semen: { id: string; code: string; bull_name: string } | null
   calf: { id: string; code: string; name: string | null; marking_number: string | null } | null
 }
 
 const CAMPOS =
-  'id, kind, occurred_on, new_status, buyer, weight_kg, price, cause, inseminator, expected_calving, pregnant, medication, dose, notes, created_by, created_at, semen(id, code, bull_name), calf:animals!animal_events_calf_id_fkey(id, code, name, marking_number)'
+  'id, kind, occurred_on, new_status, buyer, weight_kg, price, cause, inseminator, expected_calving, pregnant, medication, dose, notes, created_by, created_at, repro_batch_id, semen(id, code, bull_name), calf:animals!animal_events_calf_id_fkey(id, code, name, marking_number)'
 
 /** Histórico do animal, do mais recente para o mais antigo. */
 export async function listarEventos(animalId: string): Promise<Evento[]> {
@@ -92,6 +95,7 @@ export async function listarEventos(animalId: string): Promise<Evento[]> {
     obs: l.notes,
     autor: l.created_by ? (nomes.get(l.created_by) ?? null) : null,
     criadoEm: l.created_at,
+    loteId: l.repro_batch_id,
   }))
 }
 

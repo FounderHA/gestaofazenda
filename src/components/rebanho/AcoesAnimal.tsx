@@ -54,7 +54,7 @@ export function AcoesAnimal({
               Inseminação
             </BotaoAcao>
           )}
-          {femea && ativa && animal.estado === 'inseminada' && (
+          {femea && ativa && (animal.estado === 'inseminada' || animal.estado === 'prenha') && (
             <BotaoAcao icone={Stethoscope} onClick={() => setAberta('diagnostico')}>
               Diagnóstico
             </BotaoAcao>

@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, HeartPulse, Hourglass, Layers, ListChecks, Plus } from 'lucide-react'
+import { ChartColumn, ChevronRight, HeartPulse, Hourglass, Layers, ListChecks, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { Painel } from '@/components/ui/painel'
 import { Pilula } from '@/components/ui/pilula'
-import { diaMes, listarLotes, proximoPasso, situacaoPasso, vacasNoLote, type Lote } from '@/lib/lotes'
+import { ResultadosIatf } from '@/components/reproducao/ResultadosIatf'
+import {
+  diaMes,
+  listarLotes,
+  listarResultados,
+  proximoPasso,
+  resumoDoLote,
+  situacaoPasso,
+  taxa,
+  vacasNoLote,
+  type LinhaResultado,
+  type Lote,
+} from '@/lib/lotes'
 import { dataBR } from '@/lib/rebanho'
 import { listarProtocolos, rotuloDia, resumoDoModelo, type Protocolo } from '@/lib/reproducao'
 import { cn } from '@/lib/utils'
@@ -17,14 +29,16 @@ export function Reproducao() {
   const podeEditar = papelAtual(sessao) !== 'operator'
   const [modelos, setModelos] = useState<Protocolo[] | null>(null)
   const [lotes, setLotes] = useState<Lote[] | null>(null)
+  const [resultados, setResultados] = useState<LinhaResultado[]>([])
   const [verAnteriores, setVerAnteriores] = useState(false)
   const [erro, setErro] = useState(false)
 
   useEffect(() => {
-    Promise.all([listarProtocolos(fazendaId), listarLotes(fazendaId)])
-      .then(([m, l]) => {
+    Promise.all([listarProtocolos(fazendaId), listarLotes(fazendaId), listarResultados(fazendaId)])
+      .then(([m, l, r]) => {
         setModelos(m)
         setLotes(l)
+        setResultados(r)
       })
       .catch(() => setErro(true))
   }, [fazendaId])
@@ -97,6 +111,12 @@ export function Reproducao() {
           </div>
         )}
       </Painel>
+
+      {resultados.length > 0 && (
+        <Painel titulo="Resultados" icone={ChartColumn} tom="sucesso">
+          <ResultadosIatf linhas={resultados} />
+        </Painel>
+      )}
 
       <Painel
         titulo="Modelos de protocolo"
@@ -175,6 +195,7 @@ function CartaoLote({ lote: l }: { lote: Lote }) {
   const prox = proximoPasso(l)
   const situacao = prox ? situacaoPasso(prox) : null
   const vacas = vacasNoLote(l).length
+  const resumo = resumoDoLote(l.vacas)
   return (
     <Link
       to={`/reproducao/lotes/${l.id}`}
@@ -189,6 +210,12 @@ function CartaoLote({ lote: l }: { lote: Lote }) {
           {l.status === 'cancelado' && <Pilula tom="neutro">Cancelado</Pilula>}
           {l.status === 'encerrado' && <Pilula tom="neutro">Encerrado</Pilula>}
         </span>
+        {l.status === 'encerrado' && resumo.total > 0 && (
+          <span className="text-sucesso mt-0.5 block text-sm font-medium">
+            {taxa({ prenhas: resumo.prenhas, total: resumo.total })}% prenhas ({resumo.prenhas} de{' '}
+            {resumo.total})
+          </span>
+        )}
         <span className="text-muted-foreground mt-0.5 block text-sm">
           {l.modeloNome} · D0 {dataBR(l.inicio)} · {vacas} {vacas === 1 ? 'vaca' : 'vacas'}
         </span>

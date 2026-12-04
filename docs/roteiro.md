@@ -21,7 +21,7 @@ Cada etapa termina com PR revisado e funcionando em `staging`.
 | 12    | Finanças                   | Despesas por categoria e competência                                                                                                 | ✅     |
 | 13    | Histórico (log)            | Tela de log com filtros                                                                                                              | ✅     |
 | 13B   | Revisão geral              | Revisão de todas as funcionalidades com o dono; mudanças pedidas por ele implementadas antes da importação                           | ⬜     |
-| 13C   | Reprodução (IATF)          | Modelos de protocolo, lotes, agenda no Início, IATF e repasse com touro, diagnóstico e resultados (5 partes)                         | 🔄     |
+| 13C   | Reprodução (IATF)          | Modelos de protocolo, lotes, agenda no Início, IATF e repasse com touro, diagnóstico e resultados (5 partes)                         | ✅     |
 | 14    | Importação inicial         | Planilha modelo e importação dos ~350 animais                                                                                        | ⬜     |
 | 15    | Piloto                     | 1–2 semanas de uso real, ajustes                                                                                                     | ⬜     |
 | —     | Offline                    | Fila local (IndexedDB) para registros e fotos                                                                                        | Futuro |

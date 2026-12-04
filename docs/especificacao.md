@@ -48,6 +48,7 @@ ou painel do Supabase).
 | Reprodução: criar/cancelar lote, incluir/tirar vaca, trocar sêmen       |    ✅    |      ✅       | 👁️ consulta |
 | Reprodução: marcar passo do lote como feito (saída no estoque)          |    ✅    |      ✅       |     ✅      |
 | Reprodução: lançar a IATF e o repasse do lote                           |    ✅    |      ✅       |     ✅      |
+| Reprodução: lançar o diagnóstico do lote                                |    ✅    |      ✅       |     ✅      |
 | Animais: cadastrar, editar, situação, reprodução, pesagem, medicação    |    ✅    |      ✅       | 👁️ consulta |
 | Estoque: entrada e ajuste                                               |    ✅    |      ✅       |     ❌      |
 | Estoque: saída                                                          |    ✅    |      ✅       |     ✅      |
@@ -134,7 +135,9 @@ Vazia ──(inseminação)──► Inseminada ──(diagnóstico +)──► 
 
 - **Inseminação:** data, sêmen, inseminador (lista da fazenda, §14.1); previsão de parto = data + 283 dias.
   Desconta 1 dose do saldo do sêmen.
-- **Diagnóstico:** data, resultado.
+- **Diagnóstico:** data, resultado. Vale para fêmea inseminada ou prenha
+  (prenha: reconfirmação ou perda da prenhez). Diagnóstico e parto ficam
+  ligados ao lote de IATF da última inseminação, quando houver (§14.6).
 - **Parto:** ao cadastrar um bezerro informando a mãe, o parto entra no
   histórico dela e ela volta a "Vazia". O pai é sugerido pelo sêmen da
   última inseminação. O bezerro **herda o proprietário da mãe** (editável
@@ -269,7 +272,7 @@ Fixo). Construída em 5 partes:
 4. **IATF e repasse** ✅ — no dia da IATF, confirmar as vacas inseminadas e o
    inseminador (registra a inseminação de cada uma, desconta o sêmen); no
    repasse, escolher o touro (macho do Rebanho) e as vacas.
-5. **Diagnóstico e resultados** — diagnóstico único no dia previsto (prenha /
+5. **Diagnóstico e resultados** ✅ — diagnóstico único no dia previsto (prenha /
    vazia) e taxa de prenhez por lote, sêmen/touro e inseminador. Alterações
    depois disso são lançadas na ficha do animal, ligadas ao protocolo.
 
@@ -337,3 +340,28 @@ Lista por fazenda (nome). Usada na IATF e na inseminação avulsa (§6.4).
 - **Lançar repasse** (depois da IATF): data, **touro** (macho na fazenda do
   Rebanho) e as vacas que ficam com ele. O diagnóstico (e retirada do touro)
   já está na agenda.
+- Datas não podem ser no futuro (o histórico do animal não aceita).
+
+### 14.6 Diagnóstico e resultados
+
+- **Lançar diagnóstico** (qualquer pessoa da fazenda, depois da IATF): data
+  (depois da IATF, não futura) e, para cada vaca do lote, **Prenha da
+  IATF**, **Prenha do touro** (só quem ficou com o touro) ou **Vazia**
+  ("marcar todas como" disponível).
+  - Cada vaca recebe o **diagnóstico no histórico** (ligado ao lote, com o
+    resultado na observação) e fica Prenha ou Vazia. Erro numa vaca mostra
+    o código dela e nada é gravado.
+  - O lote é **encerrado** e mostra o resultado (taxa de prenhez, quantas
+    da IATF, do touro e vazias). As vacas ficam livres para outro lote.
+  - A previsão de parto continua a da IATF (prenhez do touro: o parto pode
+    vir alguns dias depois).
+- **Depois do diagnóstico**, mudanças são lançadas na **ficha do animal**
+  (novo diagnóstico, parto) e ficam ligadas ao lote da última inseminação.
+- **Resultados** (aba Reprodução, lotes encerrados; contam o diagnóstico do
+  lote):
+  - geral e por lote: prenhas (IATF + touro) ÷ vacas diagnosticadas;
+  - por sêmen e por inseminador: prenhas da IATF ÷ vacas inseminadas;
+  - por touro: prenhas do touro ÷ vacas que ficaram com ele e não pegaram
+    a IATF.
+- **Ficha do animal**: painel "Protocolos de IATF" com cada lote (D0, data
+  da IATF, sêmen, touro, resultado) e o que veio depois ligado a ele.
