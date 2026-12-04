@@ -23,6 +23,7 @@ export type Database = {
           occurred_on: string
           pregnant: boolean | null
           price: number | null
+          repro_batch_id: string | null
           semen_id: string | null
           stock_item_id: string | null
           updated_at: string
@@ -49,6 +50,7 @@ export type Database = {
           occurred_on: string
           pregnant?: boolean | null
           price?: number | null
+          repro_batch_id?: string | null
           semen_id?: string | null
           stock_item_id?: string | null
           updated_at?: string
@@ -74,6 +76,7 @@ export type Database = {
           occurred_on?: string
           pregnant?: boolean | null
           price?: number | null
+          repro_batch_id?: string | null
           semen_id?: string | null
           stock_item_id?: string | null
           updated_at?: string
@@ -100,6 +103,13 @@ export type Database = {
             columns: ['farm_id']
             isOneToOne: false
             referencedRelation: 'farms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'animal_events_repro_batch_id_fkey'
+            columns: ['repro_batch_id']
+            isOneToOne: false
+            referencedRelation: 'repro_batches'
             referencedColumns: ['id']
           },
           {
@@ -769,6 +779,7 @@ export type Database = {
       }
       repro_batch_animals: {
         Row: {
+          ai_event_id: string | null
           animal_id: string
           batch_id: string
           created_at: string
@@ -780,9 +791,11 @@ export type Database = {
           semen_id: string | null
           updated_at: string
           updated_by: string | null
+          with_bull: boolean
         }
         ComputedFields: never
         Insert: {
+          ai_event_id?: string | null
           animal_id: string
           batch_id: string
           created_at?: string
@@ -794,8 +807,10 @@ export type Database = {
           semen_id?: string | null
           updated_at?: string
           updated_by?: string | null
+          with_bull?: boolean
         }
         Update: {
+          ai_event_id?: string | null
           animal_id?: string
           batch_id?: string
           created_at?: string
@@ -807,8 +822,16 @@ export type Database = {
           semen_id?: string | null
           updated_at?: string
           updated_by?: string | null
+          with_bull?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: 'repro_batch_animals_ai_event_id_fkey'
+            columns: ['ai_event_id']
+            isOneToOne: false
+            referencedRelation: 'animal_events'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'repro_batch_animals_animal_id_fkey'
             columns: ['animal_id']
@@ -970,11 +993,13 @@ export type Database = {
         Row: {
           bull_days_after_ai: number | null
           bull_exposure: boolean
+          bull_id: string | null
           created_at: string
           created_by: string | null
           diagnosis_days_after_ai: number
           farm_id: string
           id: string
+          inseminator: string | null
           name: string
           notes: string | null
           protocol_id: string | null
@@ -988,11 +1013,13 @@ export type Database = {
         Insert: {
           bull_days_after_ai?: number | null
           bull_exposure: boolean
+          bull_id?: string | null
           created_at?: string
           created_by?: string | null
           diagnosis_days_after_ai: number
           farm_id: string
           id?: string
+          inseminator?: string | null
           name: string
           notes?: string | null
           protocol_id?: string | null
@@ -1005,11 +1032,13 @@ export type Database = {
         Update: {
           bull_days_after_ai?: number | null
           bull_exposure?: boolean
+          bull_id?: string | null
           created_at?: string
           created_by?: string | null
           diagnosis_days_after_ai?: number
           farm_id?: string
           id?: string
+          inseminator?: string | null
           name?: string
           notes?: string | null
           protocol_id?: string | null
@@ -1020,6 +1049,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'repro_batches_bull_id_fkey'
+            columns: ['bull_id']
+            isOneToOne: false
+            referencedRelation: 'animals'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'repro_batches_farm_id_fkey'
             columns: ['farm_id']
@@ -1859,7 +1895,9 @@ export type Database = {
       }
       log_failed_login: { Args: { p_email: string }; Returns: undefined }
       milk_balance: { Args: { p_farm: string }; Returns: number }
+      register_repro_batch_ai: { Args: { p_data: Json; p_date: string; p_step: string }; Returns: undefined }
       save_repro_protocol: { Args: { p_data: Json; p_farm: string; p_id: string }; Returns: string }
+      start_repro_batch_bull: { Args: { p_data: Json; p_date: string; p_step: string }; Returns: undefined }
     }
     Enums: {
       farm_role: 'admin' | 'operator'
