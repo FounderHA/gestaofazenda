@@ -134,14 +134,23 @@ export function AppLayout() {
                 }
               >
                 <Icone className="size-6 md:size-5" aria-hidden />
-                {rotulo}
+                {/* A cópia invisível em negrito reserva a largura: a aba escolhida
+                    fica em negrito sem empurrar as outras. */}
+                <span className="grid">
+                  <span className="col-start-1 row-start-1">{rotulo}</span>
+                  <span aria-hidden className="invisible col-start-1 row-start-1 font-semibold">
+                    {rotulo}
+                  </span>
+                </span>
               </NavLink>
             ))}
           </div>
         </nav>
       </div>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:px-10 md:pt-8">
+      {/* *:mx-auto centraliza as telas mais estreitas (formulários, fichas) no
+          mesmo eixo do topo e das abas. */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] *:mx-auto md:px-10 md:pt-8">
         <Outlet />
       </main>
     </div>

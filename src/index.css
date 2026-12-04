@@ -99,9 +99,13 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Tamanho da fonte (preferência do usuário). Tudo em rem escala junto. */
+/* Tamanho da fonte (preferência do usuário). Tudo em rem escala junto.
+   overflow-y: scroll: a barra de rolagem fica sempre no lugar (no PC; no celular
+   ela é invisível),
+   para o topo e as abas não mudarem de largura ao trocar de tela. */
 html {
   font-size: 16px;
+  overflow-y: scroll;
 }
 html[data-fonte='pequena'] {
   font-size: 14px;
