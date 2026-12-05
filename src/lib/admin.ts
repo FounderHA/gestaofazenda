@@ -176,3 +176,61 @@ export async function atualizarProprietario(id: string, mudanca: { nome?: string
     throw error
   }
 }
+
+/** Limites do plano grátis do Supabase (para os medidores do Master). */
+export const LIMITES_GRATIS = {
+  bancoBytes: 500 * 1024 * 1024,
+  fotosBytes: 1024 * 1024 * 1024,
+  contasAtivas: 50_000,
+  transferenciaGB: 5,
+} as const
+
+export interface UsoSistema {
+  bancoBytes: number
+  fotosBytes: number
+  fotosQtd: number
+  contas: number
+  ativos30d: number
+  tabelas: { nome: string; bytes: number }[]
+}
+
+/** Uso do sistema (só o Master): banco, fotos, contas e maiores tabelas. */
+export async function obterUso(): Promise<UsoSistema> {
+  const { data, error } = await supabase.rpc('system_usage')
+  if (error) throw error
+  const d = data as {
+    banco_bytes: number
+    fotos_bytes: number
+    fotos_qtd: number
+    contas: number
+    ativos_30d: number
+    tabelas: { nome: string; bytes: number }[]
+  }
+  return {
+    bancoBytes: Number(d.banco_bytes),
+    fotosBytes: Number(d.fotos_bytes),
+    fotosQtd: Number(d.fotos_qtd),
+    contas: Number(d.contas),
+    ativos30d: Number(d.ativos_30d),
+    tabelas: d.tabelas.map((t) => ({ nome: t.nome, bytes: Number(t.bytes) })),
+  }
+}
+
+/** Painel de uso do projeto no Supabase (transferência de dados etc.). */
+export function linkUsoSupabase(): string {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const ref = url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]
+  return ref ? `https://supabase.com/dashboard/project/${ref}/usage` : 'https://supabase.com/dashboard'
+}
+
+/** Tamanho legível: 12,3 MB. */
+export function tamanhoBR(bytes: number): string {
+  const un = ['B', 'KB', 'MB', 'GB']
+  let v = bytes
+  let i = 0
+  while (v >= 1024 && i < un.length - 1) {
+    v /= 1024
+    i++
+  }
+  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: i === 0 ? 0 : 1 })} ${un[i]}`
+}

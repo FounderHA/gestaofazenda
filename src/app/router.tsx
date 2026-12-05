@@ -21,6 +21,7 @@ import { InseminadoresMaster } from '@/pages/master/InseminadoresMaster'
 import { PainelMaster } from '@/pages/master/PainelMaster'
 import { ProprietariosMaster } from '@/pages/master/ProprietariosMaster'
 import { SemenMaster } from '@/pages/master/SemenMaster'
+import { UsoMaster } from '@/pages/master/UsoMaster'
 import { UsuariosMaster } from '@/pages/master/UsuariosMaster'
 import { NaoEncontrada } from '@/pages/NaoEncontrada'
 import { FichaAnimal } from '@/pages/rebanho/FichaAnimal'
@@ -172,6 +173,7 @@ export const rotas = [
           { path: 'semen', element: <SemenMaster /> },
           { path: 'inseminadores', element: <InseminadoresMaster /> },
           { path: 'fornecedores', element: <FornecedoresMaster /> },
+          { path: 'uso', element: <UsoMaster /> },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },

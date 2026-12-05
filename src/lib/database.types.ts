@@ -1928,6 +1928,7 @@ export type Database = {
       }
       save_repro_protocol: { Args: { p_data: Json; p_farm: string; p_id: string }; Returns: string }
       start_repro_batch_bull: { Args: { p_data: Json; p_date: string; p_step: string }; Returns: undefined }
+      system_usage: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       farm_role: 'admin' | 'operator'

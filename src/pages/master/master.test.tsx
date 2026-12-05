@@ -14,6 +14,7 @@ vi.mock('@/lib/admin', async (original) => {
     vincular: vi.fn(),
     criarFazenda: vi.fn(),
     mudarTanque: vi.fn(),
+    obterUso: vi.fn(),
   }
 })
 
@@ -114,5 +115,27 @@ describe('gerarSenha', () => {
       expect(s).toMatch(/\d/)
       expect(s).not.toMatch(/[01ilo]/)
     }
+  })
+})
+
+describe('uso do sistema', () => {
+  it('mostra os medidores com a % do plano grátis', async () => {
+    vi.mocked(admin.obterUso).mockResolvedValue({
+      bancoBytes: 50 * 1024 * 1024,
+      fotosBytes: 800 * 1024 * 1024,
+      fotosQtd: 120,
+      contas: 3,
+      ativos30d: 2,
+      tabelas: [{ nome: 'animal_events', bytes: 2 * 1024 * 1024 }],
+    })
+    renderizarApp(master(), '/master/uso')
+    expect(
+      await screen.findByRole('meter', { name: 'Banco de dados: 10% do limite grátis' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Fotos: 78% do limite grátis' })).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Usuários ativos: < 1% do limite grátis' })).toBeInTheDocument()
+    expect(screen.getByText('50 MB de 500 MB')).toBeInTheDocument()
+    expect(screen.getByText('Histórico dos animais')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Ver no Supabase/ })).toHaveAttribute('target', '_blank')
   })
 })
