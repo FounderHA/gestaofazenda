@@ -106,6 +106,8 @@
 html {
   font-size: 16px;
   overflow-y: scroll;
+  /* O "puxar para atualizar" é do app; desliga o do navegador (Android). */
+  overscroll-behavior-y: contain;
 }
 html[data-fonte='pequena'] {
   font-size: 14px;
