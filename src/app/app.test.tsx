@@ -16,6 +16,23 @@ describe('app (logado)', () => {
     expect(screen.getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes')
   })
 
+  it('Dashboard: números no topo e blocos de leite, reprodução, agenda, atividades e estoque', () => {
+    renderizarApp(sessaoLogada())
+    for (const t of ['Leite hoje', 'Leite no tanque', 'Rebanho', 'Atividades abertas', 'Estoque em alerta']) {
+      expect(screen.getAllByText(t).length).toBeGreaterThan(0)
+    }
+    for (const t of [
+      'Produção de leite (30 dias)',
+      'Reprodução',
+      'Agenda',
+      'Próximos partos',
+      'Atividades',
+    ]) {
+      expect(screen.getByRole('heading', { name: t })).toBeInTheDocument()
+    }
+    expect(screen.getByText('Taxa de prenhez')).toBeInTheDocument()
+  })
+
   it('esconde Finanças do Operador e bloqueia o acesso direto', () => {
     const operador = { ...FAZENDA_A, papel: 'operator' as const }
     renderizarApp(sessaoLogada({ fazendas: [operador], fazendaAtiva: operador }), '/financas')
@@ -29,7 +46,7 @@ describe('app (logado)', () => {
     renderizarApp(sessaoLogada({ fazendas: [semTanque], fazendaAtiva: semTanque }))
     const menu = screen.getByRole('navigation', { name: 'Menu principal' })
     expect(menu).toHaveTextContent('Leite')
-    expect(screen.getByText('Leite estimado hoje')).toBeInTheDocument()
+    expect(screen.getByText('Leite hoje')).toBeInTheDocument()
     expect(screen.queryByText('Leite no tanque')).not.toBeInTheDocument()
   })
 

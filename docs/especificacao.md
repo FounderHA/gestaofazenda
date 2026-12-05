@@ -90,6 +90,11 @@ abas; depois, o conteúdo.
 - Partos previstos nos próximos 30 dias.
 - **Agenda**: calendário do mês com os passos dos lotes de IATF em andamento
   (§14.4).
+- **Cara de dashboard:** no topo, uma fileira de números (leite hoje × estimado,
+  tanque, rebanho, atividades abertas/atrasadas, estoque em alerta); embaixo,
+  gráfico da produção de leite dos últimos 30 dias e a taxa de prenhez. No PC,
+  duas colunas (larga: leite, agenda, atividades; estreita: reprodução,
+  partos, estoque); no celular, um bloco embaixo do outro.
 
 Evolui aos poucos.
 
