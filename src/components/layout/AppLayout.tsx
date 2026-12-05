@@ -8,6 +8,7 @@ import { ImagemResponsiva } from '@/components/ui/imagem'
 import { NAVEGACAO } from '@/app/navegacao'
 import { papelAtual, useSessaoLogada } from '@/app/sessao'
 import { Logo } from '@/components/layout/Logo'
+import { PuxarParaAtualizar } from '@/components/layout/PuxarParaAtualizar'
 import { cn } from '@/lib/utils'
 
 /**
@@ -151,7 +152,10 @@ export function AppLayout() {
       {/* *:mx-auto centraliza as telas mais estreitas (formulários, fichas) no
           mesmo eixo do topo e das abas. */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] *:mx-auto md:px-10 md:pt-8">
-        <Outlet />
+        {/* No celular, puxar a tela para baixo no topo atualiza. */}
+        <PuxarParaAtualizar>
+          <Outlet />
+        </PuxarParaAtualizar>
       </main>
     </div>
   )
